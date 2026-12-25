@@ -1,0 +1,20 @@
+{
+  "name": "otbasy-chat",
+  "version": "1.0.0",
+  "description": "Отбасы чат: семейный чат, PWA",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/rules.mjs && node test/e2e.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "^13.5.1",
+    "playwright-core": "^1.66.1",
+    "qrcode-generator": "^2.0.4"
+  },
+  "private": true,
+  "type": "module"
+}
