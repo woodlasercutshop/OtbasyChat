@@ -1,0 +1,152 @@
+12-26 01:00:40.992   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{75e2520 com.android.bips.auto_generated_rro_product__/10035} BLOCKED
+12-26 01:00:40.992   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{925bed9 com.google.android.apps.customization.pixel/10143} BLOCKED
+12-26 01:00:40.992   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{a0e909e com.google.android.tag/10082} BLOCKED
+12-26 01:00:40.992   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{77e77f com.google.android.overlay.permissioncontroller/10003} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{34d61dc com.google.android.partnersetup/10124} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{2cf18aa com.google.android.apps.wallpaper.nexus/10142} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{92d7c9b com.google.android.apps.nexuslauncher/10169} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{f377838 com.google.android.nearby.halfsheet/10174} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{48f7011 com.android.theme.font.notoserifsource/10066} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{35e1576 com.google.android.safetycenter.resources/10175} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{8dd4777 com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{f07dfe4 com.android.internal.systemui.navbar.transparent/10029} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{ae9fc4d com.google.android.connectivity.resources/10173} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{10e1302 com.android.providers.contacts.auto_generated_rro_product__/10019} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{254e413 com.google.android.feedback/10162} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{5551650 com.google.android.printservice.recommendation/10110} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{3e71049 com.google.android.apps.photos/10140} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{b8e609c com.google.android.calendar/10144} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{1ce5d4e com.google.android.documentsui/10098} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{d9fae6f com.android.systemui.emulation.pixel_3a_xl/10021} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{cfd477c com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{9876805 com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+12-26 01:00:40.993   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{937005a com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{e22c28b com.google.mainline.telemetry/10151} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{e955f68 com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{b1b7f81 com.android.providers.partnerbookmarks/10101} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{a54c826 com.android.wallpaper.livepicker/10090} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{e78fc67 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{5150a14 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{27f92bd com.google.mainline.adservices/10136} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{a3540b2 com.android.imsserviceentitlement/10117} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{e0ef803 com.google.android.healthconnect.controller/10183} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{142b380 com.android.internal.emulation.pixel_2_xl/10016} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{1179db9 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{f32b5fe com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{c7f115f com.android.internal.emulation.pixel_fold/10006} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{7df87ac com.android.bookmarkprovider/10113} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{8b5c75 com.google.android.overlay.pixelconfigcommon/10014} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{900340a com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{ead647b com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{6937298 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{3424af1 com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{d7586d6 com.android.systemui.emulation.pixel_7a/10017} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{9a3cd57 com.google.android.settings.intelligence/10118} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{5c9a9ef com.google.android.projection.gearhead/10123} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{b992044 com.google.android.uwb.resources/10170} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{67e5cfc com.android.cts.ctsshim/10172} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{9fa52d com.google.android.wifi.resources/10188} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{61b3a62 com.google.android.wifi.dialog/10189} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{f2de7f3 com.google.android.apps.wallpaper/10161} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{c29fcb0 com.google.android.odad/10122} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{8fe6729 com.android.settings.auto_generated_rro_product__/10028} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{a769aae com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{1421074 com.google.android.apps.youtube.music/10156} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{835104f com.android.bluetoothmidiservice/10108} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{5aa33dc com.android.storagemanager.auto_generated_rro_product__/10026} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{d6d4ce5 com.google.android.cellbroadcastreceiver/10177} BLOCKED
+12-26 01:00:40.994   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{315b3ba com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-26 01:00:40.996   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{8dc626b android.auto_generated_rro_product__/10069} BLOCKED
+12-26 01:00:40.996   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{594b1c8 com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-26 01:00:40.996   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{7efdd6a com.google.android.inputmethod.latin/10145} BLOCKED
+12-26 01:00:40.996   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{72ad261 android.auto_generated_rro_vendor__/10075} BLOCKED
+12-26 01:00:40.996   517   531 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{15b5186 com.google.android.apps.restore/10120} BLOCKED
+12-26 01:00:41.006  3532  3532 W kz.otbasy.chat: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-26 01:00:41.006  3532  3532 W kz.otbasy.chat: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-26 01:00:41.006  3532  3532 W kz.otbasy.chat: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-26 01:00:41.006  3532  3532 W kz.otbasy.chat: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-26 01:00:41.006  3532  3532 W kz.otbasy.chat: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-26 01:00:41.092   517  1089 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{6398db6 com.google.android.gm/10141} BLOCKED
+12-26 01:00:41.093  3532  3723 I cr_VariationsUtils: Failed reading seed file "/data/user/0/kz.otbasy.chat/app_webview/variations_seed_new"
+12-26 01:00:41.093  3532  3723 I cr_VariationsUtils: Failed reading seed file "/data/user/0/kz.otbasy.chat/app_webview/variations_seed"
+12-26 01:00:41.407   517   545 I ActivityManager: Start proc 3748:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {kz.otbasy.chat/org.chromium.content.app.SandboxedProcessService0:0}
+12-26 01:00:41.486  3748  3748 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-26 01:00:41.503   517  1770 D ConnectivityService: requestNetwork for uid/pid:10192/3532 activeRequest: null callbackRequest: 100 [NetworkRequest [ REQUEST id=101, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: kz.otbasy.chat UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 01:00:41.504   517   745 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=101, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: kz.otbasy.chat UnderlyingNetworks: Null] ]
+12-26 01:00:41.504   517   745 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=101, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: kz.otbasy.chat UnderlyingNetworks: Null] ]
+12-26 01:00:41.505   517   745 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=101, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: kz.otbasy.chat UnderlyingNetworks: Null] ]
+12-26 01:00:41.505   517   745 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=101, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: kz.otbasy.chat UnderlyingNetworks: Null] ]
+12-26 01:00:41.660   517   530 D CoreBackPreview: Window{ce550ee u0 kz.otbasy.chat/kz.otbasy.chat.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7cd5503, mPriority=0, mIsAnimationCallback=false}
+12-26 01:00:41.896   517   545 I ActivityManager: Start proc 3817:com.google.android.webview:webview_apk/u0a134 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-26 01:00:42.144   517   534 W ziparchive: Unable to open '/data/app/~~CbkoZf5SsCR_69lk1HxTTA==/kz.otbasy.chat-fD9YVhj6hdxsqOkhInkgJQ==/base.dm': No such file or directory
+12-26 01:00:42.152   517   534 I ActivityTaskManager: Displayed kz.otbasy.chat/.MainActivity for user 0: +3s168ms
+12-26 01:00:42.218   517  1390 W InputManager-JNI: Input channel object '8d6196d Splash Screen kz.otbasy.chat (client)' was disposed without first being removed with the input manager!
+12-26 01:00:42.351   517  2734 I ImeTracker: kz.otbasy.chat:8ef61790: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-26 01:00:42.351   517  2734 I ImeTracker: kz.otbasy.chat:8ef61790: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 01:00:42.365  1482  1482 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kz.otbasy.chat fieldId=0 fieldName=null extras=null}, false)
+12-26 01:00:42.904  1584  1584 I AiAiEcho: AppFetcherImpl onPackageChanged kz.otbasy.chat.
+12-26 01:00:42.915  1584  2872 I AiAiEcho: AppIndexer Package:[kz.otbasy.chat] UserProfile:[0] Enabled:[true].
+12-26 01:00:42.915  1584  2872 I AiAiEcho: AppFetcherImplV2 updateApps package:[kz.otbasy.chat], userId:[0], reason:[package is updated.].
+12-26 01:00:43.044  3817  3934 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
+12-26 01:00:44.428   517  2022 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{4363009 com.google.android.settings.intelligence/10118} BLOCKED
+12-26 01:00:44.429   517  1744 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{dab620e com.google.android.settings.intelligence/10118} BLOCKED
+12-26 01:00:47.087  1450  3870 I BlockstoreStorage: Clearing Blockstore Data for package kz.otbasy.chat [CONTEXT service_id=258 ]
+12-26 01:00:47.662  3532  4364 D ProfileInstaller: Installing profile for kz.otbasy.chat
+12-26 01:00:49.400   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{7075254 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-26 01:00:49.401   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{a2bd5fd com.google.android.apps.messaging/10129} BLOCKED
+12-26 01:00:49.401   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{e8b62f2 com.google.android.gm/10141} BLOCKED
+12-26 01:00:49.401   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{8135033 com.google.android.devicelockcontroller/10179} BLOCKED
+12-26 01:00:49.401   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{2ab0d43 com.google.android.rkpdapp/10191} BLOCKED
+12-26 01:00:49.401   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{1bdea2b com.google.android.projection.gearhead/10123} BLOCKED
+12-26 01:00:58.914   517  2149 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{f1472c1 com.google.android.settings.intelligence/10118} BLOCKED
+12-26 01:01:00.157   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{f446c29 com.google.android.youtube/10139} BLOCKED
+12-26 01:01:00.157   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{9ccbbae com.google.android.googlequicksearchbox/10132} BLOCKED
+12-26 01:01:00.158   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{3ef1d4f com.google.android.apps.messaging/10129} BLOCKED
+12-26 01:01:00.158   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{1d7bcdc com.google.android.as/10126} BLOCKED
+12-26 01:01:00.158   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{79426f com.google.android.apps.maps/10155} BLOCKED
+12-26 01:01:00.158   517   567 I AppsFilter: interaction: PackageSetting{cc10638 kz.otbasy.chat/10192} -> PackageSetting{28ea1e5 com.google.android.contacts/10154} BLOCKED
+12-26 01:01:06.407  4365  5170 I cr_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@675d4b1
+12-26 01:01:07.840   517   531 I ActivityManager: Force stopping kz.otbasy.chat appid=10192 user=0: from pid 5226
+12-26 01:01:07.842   517   531 I ActivityManager: Killing 3532:kz.otbasy.chat/u0a192 (adj 200): stop kz.otbasy.chat due to from pid 5226
+12-26 01:01:07.842   517   531 I ActivityManager: Killing 3748:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed
+12-26 01:01:07.844   517   531 W ActivityTaskManager: Force removing ActivityRecord{f162e3e u0 kz.otbasy.chat/.MainActivity t8 f}}: app died, no saved state
+12-26 01:01:07.893  1042  1042 D CarrierSvcBindHelper: onHandleForceStop: [kz.otbasy.chat]
+12-26 01:01:07.971   517   531 V SplashScreenExceptionList: SplashScreen checking exception for package kz.otbasy.chat (target sdk:34) -> false
+12-26 01:01:07.990   517   531 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=kz.otbasy.chat/.IncomingActivity (has extras)} with LAUNCH_SINGLE_INSTANCE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-26 01:01:08.006   517   537 W ActivityManager: ProcessRecord{4bd37dd 0:kz.otbasy.chat/u0a192} is attached to a previous process 3532
+12-26 01:01:08.074   517   530 I ImeTracker: kz.otbasy.chat:f9b663dc: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-26 01:01:08.092   517   530 I ImeTracker: kz.otbasy.chat:f9b663dc: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 01:01:08.092   517  2026 D CoreBackPreview: Window{8641ac6 u0 Splash Screen kz.otbasy.chat}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2f71d52, mPriority=0, mIsAnimationCallback=false}
+12-26 01:01:08.094   517   752 D ConnectivityService: releasing NetworkRequest [ REQUEST id=101, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: kz.otbasy.chat UnderlyingNetworks: Null] ] (release request)
+12-26 01:01:08.101   517   912 I WindowManager: WIN DEATH: Window{ce550ee u0 kz.otbasy.chat/kz.otbasy.chat.MainActivity}
+12-26 01:01:08.102   517   912 W InputManager-JNI: Input channel object 'ce550ee kz.otbasy.chat/kz.otbasy.chat.MainActivity (client)' was disposed without first being removed with the input manager!
+12-26 01:01:08.106   517  1747 V ActivityManager: Got obituary of 3532:kz.otbasy.chat
+12-26 01:01:08.130   517   545 I ActivityManager: Start proc 5239:kz.otbasy.chat/u0a192 for next-top-activity {kz.otbasy.chat/kz.otbasy.chat.IncomingActivity}
+12-26 01:01:08.148  5239  5239 I kz.otbasy.chat: Late-enabling -Xcheck:jni
+12-26 01:01:08.170  5239  5239 I kz.otbasy.chat: Using CollectorTypeCC GC.
+12-26 01:01:08.170  5239  5239 W kz.otbasy.chat: Unexpected CPU variant for x86: x86_64.
+12-26 01:01:08.170  5239  5239 W kz.otbasy.chat: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-26 01:01:08.205  5239  5239 W ziparchive: Unable to open '/data/app/~~CbkoZf5SsCR_69lk1HxTTA==/kz.otbasy.chat-fD9YVhj6hdxsqOkhInkgJQ==/base.dm': No such file or directory
+12-26 01:01:08.205  5239  5239 W ziparchive: Unable to open '/data/app/~~CbkoZf5SsCR_69lk1HxTTA==/kz.otbasy.chat-fD9YVhj6hdxsqOkhInkgJQ==/base.dm': No such file or directory
+12-26 01:01:08.376  5239  5239 D nativeloader: Configuring clns-6 for other apk /data/app/~~CbkoZf5SsCR_69lk1HxTTA==/kz.otbasy.chat-fD9YVhj6hdxsqOkhInkgJQ==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~CbkoZf5SsCR_69lk1HxTTA==/kz.otbasy.chat-fD9YVhj6hdxsqOkhInkgJQ==/lib/x86_64:/data/app/~~CbkoZf5SsCR_69lk1HxTTA==/kz.otbasy.chat-fD9YVhj6hdxsqOkhInkgJQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/kz.otbasy.chat
+12-26 01:01:08.403  5239  5239 V GraphicsEnvironment: ANGLE GameManagerService for kz.otbasy.chat: false
+12-26 01:01:08.403  5239  5239 V GraphicsEnvironment: kz.otbasy.chat is not listed in per-application setting
+12-26 01:01:08.576   517   537 W WindowManager: Failed to deliver inset control state change to w=Window{ce550ee u0 kz.otbasy.chat/kz.otbasy.chat.MainActivity EXITING}
+12-26 01:01:08.578   517   534 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{3a1498c Task{46d0eab #9 type=standard I=kz.otbasy.chat/.IncomingActivity}}} m=OPEN f=MOVE_TO_TOP leash=Surface(name=Task=9)/@0x3421760 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{222cc6 Task{d714b4d #8 type=standard A=10192:kz.otbasy.chat}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x8c0cb08 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-26 01:01:08.600   517   538 W WindowManager: Failed to deliver inset control state change to w=Window{ce550ee u0 kz.otbasy.chat/kz.otbasy.chat.MainActivity EXITING}
+12-26 01:01:08.663   517  1771 W WindowManager: Exception thrown during dispatchAppVisibility Window{ce550ee u0 kz.otbasy.chat/kz.otbasy.chat.MainActivity EXITING}
+12-26 01:01:08.730  5239  5263 W kz.otbasy.chat: Long monitor contention with owner Firebase Background Thread #0 (5256) at java.lang.Void com.google.firebase.heartbeatinfo.DefaultHeartBeatController.lambda$registerHeartBeat$0$com-google-firebase-heartbeatinfo-DefaultHeartBeatController()(DefaultHeartBeatController.java:71) waiters=0 in java.lang.Void com.google.firebase.heartbeatinfo.DefaultHeartBeatController.lambda$registerHeartBeat$0$com-google-firebase-heartbeatinfo-DefaultHeartBeatController() for 157ms
+12-26 01:01:08.795   517  1748 D CoreBackPreview: Window{d729987 u0 kz.otbasy.chat/kz.otbasy.chat.IncomingActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@da644dd, mPriority=0, mIsAnimationCallback=false}
+12-26 01:01:09.217   517   534 W ziparchive: Unable to open '/data/app/~~CbkoZf5SsCR_69lk1HxTTA==/kz.otbasy.chat-fD9YVhj6hdxsqOkhInkgJQ==/base.dm': No such file or directory
+12-26 01:01:09.230   517   534 I ActivityTaskManager: Displayed kz.otbasy.chat/.IncomingActivity for user 0: +1s270ms
+12-26 01:01:09.237   517   815 D CoreBackPreview: Window{8641ac6 u0 Splash Screen kz.otbasy.chat EXITING}: Setting back callback null
+12-26 01:01:09.239   517  2149 W InputManager-JNI: Input channel object '8641ac6 Splash Screen kz.otbasy.chat (client)' was disposed without first being removed with the input manager!
+12-26 01:01:09.240   517  1182 I ImeTracker: kz.otbasy.chat:10351794: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-26 01:01:09.240   517  1182 I ImeTracker: kz.otbasy.chat:10351794: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 01:01:09.251  1482  1482 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kz.otbasy.chat fieldId=0 fieldName=null extras=null}, false)
+12-26 01:01:13.353   517   567 I AppsFilter: interaction: PackageSetting{b303bbd kz.otbasy.chat/10192} -> PackageSetting{6eb35b2 com.google.android.apps.messaging/10129} BLOCKED
+12-26 01:01:13.353   517   567 I AppsFilter: interaction: PackageSetting{b303bbd kz.otbasy.chat/10192} -> PackageSetting{62e4903 com.google.android.gm/10141} BLOCKED
+12-26 01:01:13.353   517   567 I AppsFilter: interaction: PackageSetting{b303bbd kz.otbasy.chat/10192} -> PackageSetting{7463080 com.google.android.contacts/10154} BLOCKED
+12-26 01:01:13.667  5239  5336 D ProfileInstaller: Installing profile for kz.otbasy.chat
+    topResumedActivity=ActivityRecord{b8868fa u0 kz.otbasy.chat/.IncomingActivity t9}
+  ResumedActivity: ActivityRecord{b8868fa u0 kz.otbasy.chat/.IncomingActivity t9}
