@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.service.notification.StatusBarNotification;
 import androidx.core.app.*;
+import androidx.core.app.Person;
 import com.google.firebase.messaging.*;
 import java.util.Map;
 import org.json.*;

@@ -2,6 +2,7 @@
 import * as F from './fb.js';
 import * as C from './crypto.js';
 import { S, D, Co, on, user, face } from './store.js';
+import { N, ping } from './push.js';
 import { t } from './i18n.js';
 import { h, ib, ic, avatar, toast, dur, ms, uid } from './util.js';
 const { setDoc, updateDoc, deleteDoc, getDoc, onSnapshot, query, where, addDoc, serverTimestamp } = F;
@@ -33,7 +34,7 @@ export async function startCall(c, video) {
     await setDoc(D('calls', id), { chat: c.id, from: S.me, members: c.members, video, at: serverTimestamp(), joined: { [S.me]: cur.nonce }, ended: false });
     const e = { chat: c.id, from: S.me, video, at: serverTimestamp() };
     await Promise.all([setDoc(D('users', S.me, 'calls', id), { ...e, state: 'out' }), ...others.map(u => setDoc(D('users', u, 'calls', id), { ...e, state: 'ringing' }))]);
-    run();
+    ping({ t: 'call', cid: c.id, id }); run();
   } catch (e) { toast(t('err', e.code)); hang(); }
   const k = cur; if (k) k.to = setTimeout(() => cur === k && !Object.keys(k.peers).length && hang(), 45000);
 }
@@ -86,15 +87,17 @@ function closePeer(u) {
   if (cur.c.type === 'dm' || (!Object.keys(cur.peers).length && Object.keys(cur.joined || {}).length < 2)) hang(); else draw();
 }
 export async function hang(remote) {
-  const k = cur; if (!k) return; cur = null; stopRing(); clearTimeout(k.to); clearInterval(k.iv); k.u1?.(); k.u2?.();
+  const k = cur; if (!k) return; cur = null; N?.call(false, false); stopRing(); clearTimeout(k.to); clearInterval(k.iv); k.u1?.(); k.u2?.();
   k.st.getTracks().forEach(x => x.stop()); k.disp?.getTracks().forEach(x => x.stop());
   for (const u in k.peers) { k.peers[u].pc.onconnectionstatechange = null; k.peers[u].pc.close(); }
   k.el.remove(); toast(t('ended'));
   if (!remote) { const left = Object.keys(k.joined || {}).filter(u => u !== S.me).length; await updateDoc(D('calls', k.id), { ['joined.' + S.me]: F.deleteField(), ...(k.c.type === 'dm' || left < 2 ? { ended: true } : {}) }).catch(() => {}); }
+  const miss = k.out ? k.rung.filter(u => !(u in (k.ever || {}))) : []; if (miss.length) ping({ t: 'end', cid: k.c.id, id: k.id, to: miss });
   if (k.out) for (const u of k.rung) if (!(u in (k.ever || {}))) updateDoc(D('users', u, 'calls', k.id), { state: 'missed' }).catch(() => {});
   if (k.t0) updateDoc(D('users', S.me, 'calls', k.id), { state: (k.out ? 'out' : 'answered') + ':' + Math.round((Date.now() - k.t0) / 1000) }).catch(() => {});
 }
 function view() {
+  N?.call(true, !!cur.video);
   const k = cur, tg = (icon, off, label, kind) => { const b = ib(icon, label, () => { const tr = k.st[kind]()[0]; if (!tr) return; tr.enabled = !tr.enabled; b.replaceChildren(ic(tr.enabled ? icon : off)); b.classList.toggle('off', !tr.enabled); }); return b; };
   const swap = async tr => { for (const u in k.peers) await k.peers[u].pc.getSenders().find(s => s.track?.kind === 'video')?.replaceTrack(tr); const old = k.st.getVideoTracks()[0]; if (old) { k.st.removeTrack(old); old.stop(); } k.st.addTrack(tr); draw(); };
   const cam = async () => swap((await navigator.mediaDevices.getUserMedia({ video: { facingMode: k.face = k.face === 'environment' ? 'user' : 'environment' } })).getVideoTracks()[0]);
@@ -119,7 +122,10 @@ function draw() {
 }
 
 // Incoming calls
-let box = null;
+let box = null, want = '';
+// The call screen of the Android app accepted this call.
+export const acceptCall = id => { want = id; if (box?.id === id) box.yes(); setTimeout(() => { if (want === id) { want = ''; toast(t('ended')); } }, 30000); };
+document.addEventListener('visibilitychange', () => { if (N && !document.hidden && box) ring('in'); });
 export function watchCalls(notify) {
   on('calls', () => {
     const now = Date.now(), r = S.calls.find(x => x.state === 'ringing' && x.from !== S.me && now - ms(x.at) < 50000);
@@ -127,10 +133,11 @@ export function watchCalls(notify) {
     if (box && box.id !== r?.id) { box.el.remove(); clearTimeout(box.t); box = null; stopRing(); }
     if (!r || box || cur?.id === r.id) return;
     const end = async state => { box?.el.remove(); clearTimeout(box?.t); box = null; stopRing(); if (state) { updateDoc(D('users', S.me, 'calls', r.id), { state }); if (S.chats[r.chat]?.type === 'dm') updateDoc(D('calls', r.id), { ended: true }).catch(() => {}); } };
+    if (want === r.id) { want = ''; return joinCall(r); }
     if (cur) return updateDoc(D('users', S.me, 'calls', r.id), { state: 'missed' });
     const g = S.chats[r.chat], el = h('div.incoming', { role: 'alertdialog', 'aria-label': t('inCall') }, avatar(user(r.from), 'xl'), h('h2', null, user(r.from).name), g?.type === 'group' && h('p', null, g.name), h('p', null, t('inCall') + ' · ' + t(r.video ? 'video' : 'call')),
-      h('div.row', null, ib('phone', t('decline'), () => end('declined'), 'red'), ib(r.video ? 'video' : 'phone', t('accept'), async () => { await end(); joinCall(r); }, 'green')));
-    box = { id: r.id, el, t: setTimeout(() => end('missed'), 48000) }; document.body.append(el); ring('in');
+      h('div.row', null, ib('phone', t('decline'), () => end('declined'), 'red'), ib(r.video ? 'video' : 'phone', t('accept'), () => box.yes(), 'green')));
+    box = { id: r.id, el, yes: async () => { want = ''; await end(); joinCall(r); }, t: setTimeout(() => end('missed'), 48000) }; document.body.append(el); if (!(N && document.hidden)) ring('in');
     notify(user(r.from).name, t('inCall'), 'call');
   });
 }

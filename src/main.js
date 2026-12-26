@@ -3,7 +3,8 @@ import * as C from './crypto.js';
 import * as X from './store.js';
 import { S, on, emit, user, nameOf, face, peer, unread, visible, pref, isOwner } from './store.js';
 import { loginForm, codeStep, noConfig, sidOf, langSwitch, wa } from './auth.js';
-import { startCall, joinCall, watchCalls, beep, inCall } from './call.js';
+import { startCall, joinCall, watchCalls, beep, inCall, acceptCall } from './call.js';
+import { N, initPush, subscribe, unsubscribe, syncKeys, pushOn, ping } from './push.js';
 import { t, lang, setLang } from './i18n.js';
 import { h, $, ic, ib, ms, hm, day, when, dur, size, avatar, rich, toast, pick, shrink, square, kv, push, back, backAll, screen, sheet, menu, ask, prompt2 } from './util.js';
 const INSTALL = new URL('install.html', location.href.split(/[?#]/)[0]).href;
@@ -80,7 +81,7 @@ function chatMenu(c) {
 }
 const leave = async c => { if (await ask(t('leave') + '?', t('leave'), true)) { await backAll(); X.removeMember(c, S.me).catch(e => toast(t('err', e.code))); } };
 function exportChat(c) { const s = visible(c).map(m => `${new Date(ms(m.at)).toLocaleString()} ${m.type === 'sys' ? '' : nameOf(m.from) + ': '}${brief(m)}`).join('\n'); save(new Blob([s], { type: 'text/plain' }), face(c).name + '.txt'); }
-function save(blob, name) { const a = h('a', { href: URL.createObjectURL(blob), download: name || 'file' }); document.body.append(a); a.click(); a.remove(); }
+function save(blob, name) { if (N) { const r = new FileReader(); r.onload = () => N.save(name || 'file', blob.type.split(';')[0], r.result.split(',')[1]); return r.readAsDataURL(blob); } const a = h('a', { href: URL.createObjectURL(blob), download: name || 'file' }); document.body.append(a); a.click(); a.remove(); }
 const people = () => Object.values(S.users).filter(u => u.approved && u.id !== S.me).sort((a, b) => a.name.localeCompare(b.name));
 const uline = (u, extra, click, sub) => row(u, '', click || (() => {}), [h('b', null, u.name), extra], sub ?? (u.about || '+' + u.phone));
 
@@ -94,11 +95,11 @@ function choose(title, items, done, btn) {
   sheet(title, [h('div.pickl', null, items.map(o => { const cb = h('input', { type: 'checkbox', onchange: () => cb.checked ? sel.add(o.id) : sel.delete(o.id) }); return h('label.item', null, avatar(o), h('span.mid', null, h('b', null, o.name)), cb); })), go]);
 }
 function newGroup() { choose(t('members'), people(), async ids => { const n = await prompt2(t('groupName'), '', { ok: t('create') }); if (!n) return; try { const c = await X.newGroup(n, ids); await backAll(); openChat(c.id); } catch (e) { toast(t('err', e.code || e.message)); } }, t('next')); }
-const invite = () => navigator.share ? navigator.share({ text: t('inviteT', INSTALL) }).catch(() => {}) : window.open('https://wa.me/?text=' + encodeURIComponent(t('inviteT', INSTALL)), '_blank', 'noopener');
+const invite = () => N ? N.share(t('inviteT', INSTALL)) : navigator.share ? navigator.share({ text: t('inviteT', INSTALL) }).catch(() => {}) : window.open('https://wa.me/?text=' + encodeURIComponent(t('inviteT', INSTALL)), '_blank', 'noopener');
 
 // ---- Chat ----
 let V = null;
-const readNow = () => { const c = S.chats[S.open]; if (!c || document.hidden || $('.lock')) return; if (S.prefs.unread?.[c.id]) pref('unread', c.id); if (unread(c) && !readNow.t) { X.mark(c, 'read'); readNow.t = setTimeout(() => { readNow.t = 0; readNow(); }, 1200); emit('chats'); } };
+const readNow = () => { const c = S.chats[S.open]; if (!c || document.hidden || $('.lock')) return; if (S.prefs.unread?.[c.id]) pref('unread', c.id); if (unread(c) && !readNow.t) { X.mark(c, 'read'); N?.read(c.id); readNow.t = setTimeout(() => { readNow.t = 0; readNow(); }, 1200); emit('chats'); } };
 async function openChat(id, focus) {
   if (S.open === id && V) return focus && jump(focus);
   await backAll(); const c = S.chats[id]; if (!c) return;
@@ -300,10 +301,14 @@ function settings() {
     h('div.sec', null, it(t('name'), async () => { const v = await prompt2(t('name'), u.name); if (v) up({ name: v }); }, u.name), it(t('about'), async () => { const v = await prompt2(t('about'), u.about, { max: 140 }); if (v != null) up({ about: v }); }, u.about || '—')),
     isOwner() && h('div.sec', null, it(t('requests'), requests, n || ''), it(t('people'), manage, people().length)),
     h('div.sec', null, it(t('starred'), starred), it(t('devices'), devices), it(t('invite'), invite)),
-    h('div.sec', null, h('div.mi', null, t('lang'), langSwitch(() => { home(); })), it(t('theme'), () => menu(t('theme'), ['auto', 'light', 'dark'].map(m => [(m === (localStorage.theme || 'auto') ? '✓ ' : '') + t(m), () => { localStorage.theme = m; theme(); list(); }])), t(localStorage.theme || 'auto')), it(t('wallpaper'), wallpaper),
-      it(t('notif'), async () => { const p = 'Notification' in window ? await Notification.requestPermission() : 'denied'; toast(p === 'granted' ? t('on') : t('notifNo')); list(); }, 'Notification' in window && Notification.permission === 'granted' ? t('on') : t('off')), h('p.muted.pad', null, t('notifH')),
+    h('div.sec', null, h('div.mi', null, t('lang'), langSwitch(() => { home(); syncKeys(); })), it(t('theme'), () => menu(t('theme'), ['auto', 'light', 'dark'].map(m => [(m === (localStorage.theme || 'auto') ? '✓ ' : '') + t(m), () => { localStorage.theme = m; theme(); list(); }])), t(localStorage.theme || 'auto')), it(t('wallpaper'), wallpaper),
+      N ? nativeRows(it) : [it(t('notif'), async () => { const p = 'Notification' in window ? await Notification.requestPermission() : 'denied'; toast(p === 'granted' ? t('on') : t('notifNo')); subscribe().catch(() => {}); list(); }, 'Notification' in window && Notification.permission === 'granted' ? t('on') : t('off')), h('p.muted.pad', null, t('notifH'))],
       it(t('pinLock'), async () => { if (localStorage.pin) { delete localStorage.pin; toast(t('off')); } else { const v = await prompt2(t('pinNew'), '', { mode: 'numeric', type: 'password', max: 4 }); if (/^\d{4}$/.test(v || '')) { const s = C.b64(C.rnd(12)); localStorage.pin = JSON.stringify({ s, h: await C.pinHash(v, s) }); toast(t('on')); } } list(); }, t(localStorage.pin ? 'on' : 'off'))),
     h('div.sec', null, it(t('logout'), async () => await ask(t('logoutQ'), t('logout'), true) && logout(), null, '.red')), h('p.muted.pad', null, '🔒 ' + t('e2e'))];
+}
+function nativeRows(it) {
+  const s = JSON.parse(N.status()), r = (k, l) => it(t(l), () => N.allow(k), t(s[k] ? 'on' : 'off'));
+  return [r('notif', 'notif'), r('full', 'fullCall'), r('battery', 'noSleep'), h('p.muted.pad', null, t('nativeH'))];
 }
 async function starred() { const out = []; for (const [id, cid] of Object.entries(S.prefs.star || {})) { const m = S.chats[cid]?.msgs.find(x => x.id === id); if (m && !m.deleted) out.push(m); } out.sort((a, b) => ms(b.at) - ms(a.at)); screen(t('starred'), out.length ? out.map(m => row(user(m.from), '', () => openChat(m.cid, m.id), [h('b', null, nameOf(m.from)), h('time', null, when(m.at))], brief(m))) : h('p.empty', null, t('noFound'))); }
 async function devices() { const l = await X.sessions(); screen(t('devices'), h('div.sec', null, l.sort((a, b) => ms(b.at) - ms(a.at)).map(s => h('button.mi', { onclick: async () => { if (s.id === S.sid) return; if (await ask(t('logout') + ': ' + s.device + '?', t('logout'), true)) { await X.endSession(s.id); await back(); devices(); } } }, s.device, h('small', null, s.id === S.sid ? t('thisDev') : t('at', day(s.at), hm(s.at))))))); }
@@ -317,17 +322,28 @@ function requests() {
         cd && h('a.btn.wide.wa', { href: wa(r.phone, t('waCode', cd)), target: '_blank', rel: 'noopener' }, t('sendCode')), h('button.btn.wide' + (cd ? '.flat' : ''), { onclick: async e => { e.currentTarget.disabled = true; try { await X.issue(r); } catch (x) { console.warn(x); toast(t('err', x.code || x.message)); fill(); } } }, t(cd ? 'newCode' : 'mkCode')), h('button.btn.wide.flat.redt', { onclick: () => X.reject(r) }, t('reject'))); }) : [h('p.empty', null, t('noReq'))])); };
   const off = on('requests', fill), iv = setInterval(() => box.querySelector('.bigcode') && fill(), 1000); fill(); screen(t('requests'), box, { off: () => { off(); clearInterval(iv); } });
 }
-async function logout() { try { await X.endSession(S.sid); } catch {} X.stop(); await F.signOut(F.auth); await wipe(); }
-async function wipe() { await kv.clear(); Object.keys(localStorage).filter(k => k.startsWith('draft:') || k === 'pin').forEach(k => localStorage.removeItem(k)); await F.terminate(F.db).catch(() => {}); await F.clearIndexedDbPersistence(F.db).catch(() => {}); location.reload(); }
+async function logout() { await unsubscribe(); try { await X.endSession(S.sid); } catch {} X.stop(); await F.signOut(F.auth); await wipe(); }
+async function wipe() { N?.clear(); await kv.clear(); Object.keys(localStorage).filter(k => k.startsWith('draft:') || k === 'pin').forEach(k => localStorage.removeItem(k)); await F.terminate(F.db).catch(() => {}); await F.clearIndexedDbPersistence(F.db).catch(() => {}); location.reload(); }
 
 // ---- Notifications ----
-async function notify(title, text, tag) { if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return; const r = await navigator.serviceWorker?.getRegistration(); const o = { body: text, tag, icon: 'icon-192.png', badge: 'icon-192.png', renotify: true }; r ? r.showNotification(title, o) : new Notification(title, o); }
-on('incoming', e => { const { c, m } = e.detail; if (S.prefs.muted?.[c.id]) return; if (S.open !== c.id || document.hidden) { if (!inCall()) beep(); const o = face(c); notify(o.name, (c.type === 'group' ? user(m.from).name + ': ' : '') + brief(m), c.id); } });
+async function notify(title, text, tag) { if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden || pushOn()) return; const r = await navigator.serviceWorker?.getRegistration(); const o = { body: text, tag, icon: 'icon-192.png', badge: 'icon-192.png', renotify: true }; r ? r.showNotification(title, o) : new Notification(title, o); }
+on('incoming', e => { const { c, m } = e.detail; if (S.prefs.muted?.[c.id]) return; if (S.open !== c.id || document.hidden) { if (!inCall() && !(N && document.hidden)) beep(); const o = face(c); notify(o.name, (c.type === 'group' ? user(m.from).name + ': ' : '') + brief(m), c.id); } });
 on('users', () => { list(); draw(); V?.head(); }); on('chats', list); on('status', list); on('calls', list);
 on('requests', e => { list(); const s = e.detail; if (s?.docChanges().some(x => x.type !== 'removed' && x.doc.data().status === 'pending') && !s.metadata.fromCache) { beep(); notify(t('requests'), S.requests.find(r => r.status === 'pending')?.name || '', 'req'); } });
 on('msgs', e => { if (!V) return; if (!e.detail || e.detail === V.c.id) { draw(); setTimeout(readNow, 300); } });
 on('chat', e => { if (V?.c.id === e.detail) { V.head(); draw(); } list(); }); on('gone', () => backAll());
 addEventListener('unhandledrejection', e => console.warn('unhandled', e.reason));
+
+on('sent', e => ping(e.detail));
+// Opens a chat or a call from a notification.
+const toChat = async (id, i = 0) => S.chats[id]?.key ? openChat(id) : i < 60 && setTimeout(() => toChat(id, i + 1), 150);
+function launch() {
+  if (N) { const l = JSON.parse(N.launch()); if (l.accept) acceptCall(l.accept); else if (l.open) toChat(l.open); return; }
+  const m = /^#chat=([\w-]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname); toChat(m[1]); }
+}
+window.__launch = () => S.me && launch(); window.__status = () => list();
+navigator.serviceWorker?.addEventListener('message', e => e.data?.open && toChat(e.data.open));
+document.addEventListener('visibilitychange', () => N && !document.hidden && list());
 
 // ---- Start ----
 async function boot(u) {
@@ -336,7 +352,7 @@ async function boot(u) {
   const go = async () => {
     try { await X.start(u.uid, sid); } catch (e) { console.warn(e); if (e.message === 'vault') { await F.signOut(F.auth); return wipe(); } toast(t('net'), true); return setTimeout(() => location.reload(), 6000); }
     F.onSnapshot(ref, s => { if (!s.exists() && !s.metadata.fromCache) { X.stop(); F.signOut(F.auth).then(wipe); } }, () => {});
-    home(); watchCalls(notify); lock();
+    home(); watchCalls(notify); initPush(); lock(); launch(); if (N && !JSON.parse(N.status()).notif && !localStorage.asked) { localStorage.asked = 1; N.allow('notif'); }
   };
   let s; try { s = await F.getDoc(ref); } catch { s = null; }
   if (s?.exists()) go(); else if (!s && !navigator.onLine) { toast(t('net'), true); addEventListener('online', () => location.reload()); } else codeStep(u, sid, go);

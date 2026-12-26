@@ -44,7 +44,7 @@ export async function start(uidv, sid) {
     emit('status');
   }, fail));
   if (isOwner()) live(onSnapshot(Co('requests'), s => { S.requests = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); emit('requests', s); }, fail));
-  const beat = () => document.visibilityState === 'visible' && setDoc(D('presence', S.me), { at: serverTimestamp() }).catch(() => {});
+  const beat = () => document.visibilityState === 'visible' && setDoc(D('presence', S.me), { at: serverTimestamp() }, { merge: true }).catch(() => {});
   beat(); const iv = setInterval(beat, 120000); document.addEventListener('visibilitychange', beat); live(() => clearInterval(iv));
   getDocs(query(Co('status'), where('from', '==', S.me))).then(s => s.forEach(d => ms(d.data().at) < Date.now() - 864e5 && delStatus({ id: d.id, ...d.data() }))).catch(() => {});
 }
@@ -172,7 +172,7 @@ export const media = m => getBlob(['chats', m.cid], S.chats[m.cid].key, m.blob, 
 export async function send(c, type, body, o = {}) {
   const e = await C.enc(c.key, body), r = doc(Co('chats', c.id, 'messages'));
   const p = setDoc(r, { from: S.me, at: serverTimestamp(), type, ...e, exp: c.ttl && type !== 'sys' ? Timestamp.fromMillis(Date.now() + c.ttl * 1000) : undefined, ...o });
-  p.catch(fail); if (navigator.onLine && type === 'sys') await p; return r.id;
+  p.then(() => type !== 'sys' && emit('sent', { t: 'msg', cid: c.id, mt: type, ct: e.ct.length < 2600 ? e.ct : undefined, iv: e.iv }), fail); if (navigator.onLine && type === 'sys') await p; return r.id;
 }
 const vthumb = f => new Promise(r => {
   const v = document.createElement('video'), u = URL.createObjectURL(f); v.muted = v.playsInline = true; v.preload = 'auto'; v.src = u; const z = setTimeout(() => r({}), 5000);
