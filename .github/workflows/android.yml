@@ -4,7 +4,7 @@ on:
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,12 +15,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3' }
       - run: gradle -p android :app:assembleRelease :app:assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with: { name: apk, path: android/app/build/outputs/apk/release/*.apk, retention-days: 7 }
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         with: { api-level: 34, arch: x86_64, target: google_apis, script: bash android/smoke.sh }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: shots, retention-days: 7 }
+      # The unsigned app and screenshots go to the branch android-build. The signature is added on another computer.
+      - run: |
+          mkdir -p out shots && cp android/app/build/outputs/apk/release/*.apk shots/* out/ || true
+          cd out && git init -q -b android-build && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" android-build
