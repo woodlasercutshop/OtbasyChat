@@ -1,0 +1,5 @@
+<resources>
+  <string name="app_name">Отбасы чат</string>
+  <color name="ac">#0B7285</color>
+  <style name="App" parent="android:Theme.Material.Light.NoActionBar"><item name="android:colorPrimary">@color/ac</item><item name="android:statusBarColor">@color/ac</item><item name="android:windowLightStatusBar">false</item><item name="android:windowBackground">@color/ac</item><item name="android:navigationBarColor">#0F1B20</item></style>
+</resources>

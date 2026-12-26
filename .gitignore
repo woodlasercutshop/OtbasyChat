@@ -1,3 +1,8 @@
 node_modules/
 firestore.test.rules
 *.log
+
+android/**/build/
+android/.gradle/
+*.apk.unsigned
+*.jks
