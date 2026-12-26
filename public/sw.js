@@ -1,4 +1,4 @@
-const V = 'otbasy-b5222f09e4', FILES = ['./', 'index.html', 'install.html', 'app.js', 'install.js', 'style.css', 'config.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const V = 'otbasy-4ea30810ab', FILES = ['./', 'index.html', 'install.html', 'app.js', 'install.js', 'style.css', 'config.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('otbasy-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
