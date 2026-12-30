@@ -13,7 +13,6 @@ import android.webkit.*;
 import android.widget.Toast;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
-import com.google.firebase.messaging.FirebaseMessaging;
 import java.io.*;
 import java.util.*;
 import java.util.function.Consumer;
@@ -31,6 +30,7 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     take(getIntent());
+    if (App.debug(this)) WebView.setWebContentsDebuggingEnabled(true);
     web = new WebView(this);
     web.setBackgroundColor(0xFF0B7285);
     setContentView(web);
@@ -39,17 +39,17 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(new Bridge(), "OtbasyNative");
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-        if (r.getUrl().toString().startsWith(App.SITE)) return false;
+        if (r.getUrl().toString().startsWith(App.site(MainActivity.this))) return false;
         outside(r.getUrl()); return true;
       }
       @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-        if (r.isForMainFrame()) v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='background:#0b7285;color:#fff;font:18px sans-serif;text-align:center;padding-top:40vh'>" + App.t(MainActivity.this, "Нет связи с интернетом.", "Интернет байланысы жоқ.") + "<p><a style='color:#fff' href='" + App.SITE + "index.html'>" + App.t(MainActivity.this, "Повторить", "Қайталау") + "</a>", "text/html", "utf-8", null);
+        if (r.isForMainFrame()) v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='background:#0b7285;color:#fff;font:18px sans-serif;text-align:center;padding-top:40vh'>" + App.t(MainActivity.this, "Нет связи с сервером чата. Проверьте интернет.", "Чат серверімен байланыс жоқ. Интернетті тексеріңіз.") + "<p><a style='color:#fff' href='" + App.site(MainActivity.this) + "index.html'>" + App.t(MainActivity.this, "Повторить", "Қайталау") + "</a>", "text/html", "utf-8", null);
       }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
     });
     web.setWebChromeClient(new WebChromeClient() {
       @Override public void onPermissionRequest(PermissionRequest r) {
-        if (!r.getOrigin().toString().startsWith("https://woodlasercutshop.github.io")) { r.deny(); return; }
+        if (!(r.getOrigin().toString() + "/").startsWith(App.origin(MainActivity.this) + "/")) { r.deny(); return; }
         List<String> p = new ArrayList<>(), ok = new ArrayList<>();
         for (String x : r.getResources()) {
           if (x.equals(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) { p.add(Manifest.permission.RECORD_AUDIO); ok.add(x); }
@@ -69,26 +69,31 @@ public class MainActivity extends Activity {
         return true;
       }
     });
-    if (b == null || web.restoreState(b) == null) web.loadUrl(App.SITE + "index.html");
+    if (b == null || web.restoreState(b) == null) web.loadUrl(App.site(this) + "index.html");
   }
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
 
   private void take(Intent i) {
     String a = i.getStringExtra("accept"), o = i.getStringExtra("open");
-    if (a != null) { accept = a; if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true); PushService.stopRing(this); }
+    if (a != null) { accept = a; if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true); Alerts.stopRing(this); }
     if (o != null) open = o;
     i.removeExtra("accept"); i.removeExtra("open");
   }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); js("window.__launch&&__launch()"); }
   @Override protected void onResume() {
-    super.onResume(); App.visible = true;
+    super.onResume(); App.visible = true; LinkService.start(this, LinkService.stale());
     // The chat itself shows the call while the app is open.
-    if (!App.prefs(this).getString("ring", "").isEmpty()) PushService.stopRing(this);
+    if (!App.prefs(this).getString("ring", "").isEmpty()) Alerts.stopRing(this);
   }
   @Override protected void onPause() { super.onPause(); }
   @Override protected void onStop() { super.onStop(); App.visible = false; }
   @Override protected void onDestroy() { App.visible = false; stopService(new Intent(this, CallService.class)); web.destroy(); super.onDestroy(); }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
+  /** Экран «Автозапуск» телефонов Xiaomi, Oppo, Vivo, Huawei. */
+  private Intent auto() {
+    String[][] l = {{"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}, {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"}, {"com.oplus.safecenter", "com.oplus.safecenter.startupapp.view.StartupAppListActivity"}, {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"}, {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"}, {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}};
+    for (String[] x : l) { Intent i = new Intent().setComponent(new ComponentName(x[0], x[1])); if (i.resolveActivity(getPackageManager()) != null) return i; } return null;
+  }
   private void js(String s) { runOnUiThread(() -> web.evaluateJavascript(s, null)); }
 
   private void outside(Uri u) {
@@ -120,7 +125,7 @@ public class MainActivity extends Activity {
   private void camera(WebChromeClient.FileChooserParams p) {
     boolean v = p.getAcceptTypes().length > 0 && p.getAcceptTypes()[0].startsWith("video");
     File d = new File(getCacheDir(), "cam"); d.mkdirs();
-    shot = FileProvider.getUriForFile(this, "kz.otbasy.chat.files", new File(d, System.currentTimeMillis() + (v ? ".mp4" : ".jpg")));
+    shot = FileProvider.getUriForFile(this, getPackageName() + ".files", new File(d, System.currentTimeMillis() + (v ? ".mp4" : ".jpg")));
     Intent i = new Intent(v ? MediaStore.ACTION_VIDEO_CAPTURE : MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
     if (v) i.putExtra(MediaStore.EXTRA_VIDEO_QUALITY, 0).putExtra(MediaStore.EXTRA_SIZE_LIMIT, 19L * 1048576);
     start(i);
@@ -139,9 +144,12 @@ public class MainActivity extends Activity {
 
   /** Functions for the chat page. Only the chat address loads in this window. */
   class Bridge {
-    @JavascriptInterface public void sync(String json) { App.prefs(MainActivity.this).edit().putString("d", json).apply(); }
-    @JavascriptInterface public void clear() { App.prefs(MainActivity.this).edit().clear().apply(); NotificationManagerCompat.from(MainActivity.this).cancelAll(); FirebaseMessaging.getInstance().deleteToken(); }
-    @JavascriptInterface public void token() { FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> js("window.__token&&__token(" + JSONObject.quote(t.isSuccessful() ? t.getResult() : "") + ")")); }
+    @JavascriptInterface public void sync(String json) { App.prefs(MainActivity.this).edit().putString("d", json).commit(); LinkService.start(MainActivity.this, false); }
+    @JavascriptInterface public void clear() { App.prefs(MainActivity.this).edit().clear().apply(); LinkService.stop(MainActivity.this); NotificationManagerCompat.from(MainActivity.this).cancelAll(); }
+    @JavascriptInterface public void wake(String vapid) { WakeReceiver.ready = u -> js("window.__wake&&__wake(" + JSONObject.quote(u) + ")"); WakeReceiver.ask(MainActivity.this, vapid); }
+    @JavascriptInterface public int ver() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; } }
+    @JavascriptInterface public void out(String url) { runOnUiThread(() -> outside(Uri.parse(url))); }
+    @JavascriptInterface public void link() { LinkService.start(MainActivity.this, true); }
     @JavascriptInterface public String launch() {
       try { String s = new JSONObject().put("accept", accept).put("open", open).toString(); accept = open = ""; return s; } catch (JSONException e) { return "{}"; }
     }
@@ -155,7 +163,7 @@ public class MainActivity extends Activity {
     }
     @JavascriptInterface public String status() {
       NotificationManager nm = getSystemService(NotificationManager.class);
-      try { return new JSONObject().put("notif", nm.areNotificationsEnabled()).put("full", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()).put("battery", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())).toString(); } catch (JSONException e) { return "{}"; }
+      try { return new JSONObject().put("notif", nm.areNotificationsEnabled()).put("full", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()).put("pop", nm.getNotificationChannel(App.MSG) != null && nm.getNotificationChannel(App.MSG).getImportance() >= NotificationManager.IMPORTANCE_HIGH).put("link", LinkService.on).put("auto", auto() != null).put("battery", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())).toString(); } catch (JSONException e) { return "{}"; }
     }
     @JavascriptInterface public void allow(String what) {
       runOnUiThread(() -> {
@@ -167,6 +175,8 @@ public class MainActivity extends Activity {
               ask(Collections.singletonList(Manifest.permission.POST_NOTIFICATIONS), g -> js("window.__status&&__status()"));
             } else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
           } else if (what.equals("full") && Build.VERSION.SDK_INT >= 34) startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me));
+          else if (what.equals("pop")) startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, App.MSG));
+          else if (what.equals("auto")) startActivity(auto());
           else if (what.equals("battery")) startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me));
         } catch (Exception e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me)); }
       });

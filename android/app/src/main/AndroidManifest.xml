@@ -15,22 +15,34 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-feature android:name="android.hardware.camera" android:required="false"/>
   <uses-feature android:name="android.hardware.microphone" android:required="false"/>
   <uses-feature android:name="android.hardware.location" android:required="false"/>
   <queries>
+    <package android:name="com.google.android.gms"/>
+    <package android:name="com.miui.securitycenter"/>
+    <package android:name="com.coloros.safecenter"/>
+    <package android:name="com.oplus.safecenter"/>
+    <package android:name="com.oppo.safe"/>
+    <package android:name="com.vivo.permissionmanager"/>
+    <package android:name="com.huawei.systemmanager"/>
     <intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent>
     <intent><action android:name="android.media.action.VIDEO_CAPTURE"/></intent>
   </queries>
   <application android:name=".App" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:theme="@style/App" android:usesCleartextTraffic="false">
-    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notify"/>
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
     <activity android:name=".IncomingActivity" android:exported="false" android:launchMode="singleInstance" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:taskAffinity="" android:screenOrientation="portrait"/>
-    <service android:name=".PushService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter></service>
+    <service android:name=".LinkService" android:exported="false" android:foregroundServiceType="specialUse" android:stopWithTask="false">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Keeps the connection with the family home server for messages and calls"/>
+    </service>
+    <receiver android:name=".StartReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.QUICKBOOT_POWERON"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
+    <receiver android:name=".WakeReceiver" android:exported="true" android:permission="com.google.android.c2dm.permission.SEND"><intent-filter><action android:name="com.google.android.c2dm.intent.RECEIVE"/><action android:name="com.google.android.c2dm.intent.REGISTRATION"/></intent-filter></receiver>
     <service android:name=".CallService" android:exported="false" android:foregroundServiceType="microphone|camera"/>
-    <receiver android:name=".CallReceiver" android:exported="false"/>
-    <provider android:name="androidx.core.content.FileProvider" android:authorities="kz.otbasy.chat.files" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/></provider>
+    <receiver android:name=".ActionReceiver" android:exported="false"/>
+    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/></provider>
   </application>
 </manifest>

@@ -1,7 +1,7 @@
 package kz.otbasy.chat;
 
 import android.app.*;
-import android.content.Intent;
+import android.content.*;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
@@ -34,9 +34,9 @@ public class IncomingActivity extends Activity {
     r.addView(text(i.getBooleanExtra("video", false) ? App.t(this, "Видеозвонок · Отбасы чат", "Бейнеқоңырау · Отбасы чат") : App.t(this, "Аудиозвонок · Отбасы чат", "Аудиоқоңырау · Отбасы чат"), 17));
     r.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
     LinearLayout row = new LinearLayout(this);
-    row.addView(button("✕", 0xFFE03131, App.t(this, "Отклонить", "Қабылдамау"), () -> { PushService.stopRing(this); CallReceiver.decline(getApplicationContext(), i.getStringExtra("url"), id, i.getStringExtra("rt"), null); finishAndRemoveTask(); }), new LinearLayout.LayoutParams(0, -2, 1));
+    row.addView(button("✕", 0xFFE03131, App.t(this, "Отклонить", "Қабылдамау"), () -> { Alerts.stopRing(this); Context app = getApplicationContext(); new Thread(() -> ActionReceiver.decline(app, id)).start(); finishAndRemoveTask(); }), new LinearLayout.LayoutParams(0, -2, 1));
     row.addView(button("✓", 0xFF2B8A3E, App.t(this, "Принять", "Қабылдау"), () -> {
-      Intent go = PushService.accept(this, id);
+      Intent go = Alerts.accept(this, id);
       KeyguardManager k = getSystemService(KeyguardManager.class);
       if (k.isKeyguardLocked()) k.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() { @Override public void onDismissSucceeded() { startActivity(go); finishAndRemoveTask(); } });
       else { startActivity(go); finishAndRemoveTask(); }

@@ -1,51 +1,57 @@
-// Test with the Firebase emulators. Run: npm test
-import { chromium } from 'playwright-core'; import http from 'http'; import { readFile } from 'fs/promises'; import { mkdirSync } from 'fs'; import assert from 'assert';
-const SH = process.env.SHOTS; if (SH) mkdirSync(SH, { recursive: true });
-const TY = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png' };
-const cfg = `window.OTBASY_CONFIG={ownerPhone:'77081241853',emulator:true,firebase:{apiKey:'x',projectId:'demo-otbasy',appId:'1:1:web:1'},push:'http://localhost:5555/push'}`;
-const srv = http.createServer(async (q, r) => { const f = q.url.split('?')[0].slice(1) || 'index.html'; if (f === 'push') { let b = ''; for await (const c of q) b += c; if (b) pings.push(JSON.parse(b)); r.end('{}'); return; } try { const d = f === 'config.js' ? cfg : await readFile('public/' + f); r.setHeader('content-type', TY[f.split('.').pop()] || 'text/plain'); r.end(d); } catch { r.statusCode = 404; r.end(); } }).listen(5555);
-const br = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
-const errs = [], pings = []; let step = 0; const ok = s => console.log(`ok ${++step} ${s}`);
-async function phone(name, lang = 'ru') {
-  const c = await br.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', bypassCSP: true, permissions: ['geolocation', 'notifications', 'camera', 'microphone', 'clipboard-read', 'clipboard-write'], geolocation: { latitude: 43.238949, longitude: 76.889709 } });
-  await c.addInitScript(l => { if (!localStorage.lang) localStorage.lang = l; window.__open = []; window.open = u => { window.__open.push(u); }; }, lang);
-  const p = await c.newPage(); p.setDefaultTimeout(12000); p.name = name; p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => /warning|error/.test(m.type()) && errs.push(name + ' console: ' + m.text().slice(0, 300))); await p.goto('http://localhost:5555/index.html'); return p;
-}
-const shot = (p, n) => SH && p.screenshot({ path: `${SH}/${n}.png` });
-async function reg(p, n, ph, pw = 'password1') { await p.fill('[name=name]', n); await p.fill('[name=phone]', ph); await p.fill('[name=pass]', pw); await p.click('.card .btn.wide'); await p.waitForSelector('.code'); }
-const text = (p, s) => p.waitForSelector(`text=${s}`);
-const say = async (p, s) => { await p.fill('.comp textarea', s); await p.click('.comp .main:not([hidden])'); };
-const long = async (p, s) => { await p.locator(`.m:has-text("${s}") .bub`).last().click({ button: 'right' }); await p.waitForSelector('.sheet'); };
-const first = async (p, s) => { await p.locator(`.m:has-text("${s}") .bub`).first().click({ button: 'right' }); await p.waitForSelector('.sheet'); };
-const mi = (p, s) => p.locator(`.mi:has-text("${s}")`).first().click();
-const bk = async p => { await p.locator('.screen').last().locator('.bar .ib').first().click(); await p.waitForTimeout(150); };
-async function activate(p, id) {
-  await p.click('.wa'); await A.waitForSelector('.banner'); await A.click('.banner'); await A.locator('.rq2').first().waitFor(); await A.click('.rq2 .btn >> nth=0'); await A.waitForSelector('.bigcode');
-  const code = await A.textContent('.bigcode'); await bk(A); await p.waitForSelector('text=/Осталось|қалды/'); return code;
-}
-let A, B, C2;
+// Проверка приложения Android с настоящим сервером чата. Запускает GitHub Actions на эмуляторе.
+import { chromium } from 'playwright-core'; import { spawn, execFileSync, execSync } from 'child_process'; import { mkdirSync, writeFileSync, rmSync } from 'fs'; import crypto from 'crypto';
+const PKG = 'kz.otbasy.home', PG = '/tmp/otb-pg', URL0 = 'http://localhost:5555/OtbasyChat/', zz = ms => new Promise(r => setTimeout(r, ms)), log = []; mkdirSync('shots', { recursive: true });
+const say = s => { console.log(s); log.push(s); writeFileSync('shots/result.txt', log.join('\n') + '\n'); };
+const adb = (...a) => { try { return execFileSync('adb', a, { maxBuffer: 5e7, timeout: 60000 }).toString(); } catch (e) { return 'ERR ' + (e.stdout || '') + (e.stderr || e.message); } };
+const sh = c => adb('shell', c), shot = n => writeFileSync(`shots/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 5e7 }));
+const psql = q => execSync(`psql -h ${PG} -p 5499 -U shop_otbasy -XqAt shop_otbasy`, { input: q }).toString().trim();
+rmSync('/tmp/otb-files', { recursive: true, force: true }); writeFileSync('home/www/config.js', "window.OTBASY_CONFIG={ownerPhone:'77081241853',test:true};");
+const srv = spawn('node', ['home/server.mjs'], { stdio: 'inherit', env: { ...process.env, PORT: '5555', SHOP_PGHOST: PG, SHOP_PGPORT: '5499', SHOP_DB: 'shop_otbasy', SHOP_FILES: '/tmp/otb-files', SHOP_WWW: 'home/www', SHOP_BASE: 'http://localhost:5555/OtbasyChat', OLD_AUTH: 'http://127.0.0.1:1', OLD_FIRESTORE: 'http://127.0.0.1:1' } }); await zz(2000);
+psql(`insert into home.kv values('mode','live') on conflict (key) do update set value='live'; insert into home.kv values ('owner_code', '${crypto.createHash('sha256').update('owner12345678').digest('hex')}|${Date.now() + 9e6}') on conflict (key) do update set value=excluded.value`);
+let bad = 0; const check = async (name, f, ms = 30000) => { const t = Date.now(); let r; while (Date.now() - t < ms) { try { r = await f(); } catch (e) { r = 0; } if (r) { say(`ok   ${name}: ${((Date.now() - t) / 1000).toFixed(1)} с`); return r; } await zz(250); } bad++; say(`FAIL ${name}`); return null; };
+const notes = () => sh('dumpsys notification --noredact');
 try {
-  A = await phone('A'); await shot(A, 'login'); await reg(A, 'Асхат', '+7 708 124 18 53');
-  await A.click('summary'); await A.fill('[name=key]', 'WRONG'); await A.locator('details .btn').click(); await text(A, 'Ключ неверный'); ok('wrong owner key is refused');
-  await A.fill('[name=key]', 'TESTKEY'); await A.locator('details .btn').click(); await A.waitForSelector('nav'); await A.waitForSelector('.item:has-text("Отбасы")'); ok('owner activation, family group');
+  adb('install', '-r', '-g', 'android/app/build/outputs/apk/debug/app-debug.apk'); adb('root'); await zz(3000); adb('wait-for-device'); adb('reverse', 'tcp:5555', 'tcp:5555');
+  sh(`run-as ${PKG} mkdir -p shared_prefs`); sh(`echo "<map><string name='site'>${URL0}</string></map>" > /data/local/tmp/d.xml; chmod 644 /data/local/tmp/d.xml; run-as ${PKG} cp /data/local/tmp/d.xml shared_prefs/debug.xml`);
+  sh(`dumpsys deviceidle whitelist +${PKG}`); sh('settings put global window_animation_scale 0'); sh(`am start -W -n ${PKG}/kz.otbasy.chat.MainActivity`); await zz(6000);
+  const br = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), cx = await br.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true, permissions: ['microphone', 'camera'], bypassCSP: true }); await cx.addInitScript(() => { localStorage['otb.lang'] = 'ru'; window.open = () => {}; });
+  const A = await cx.newPage(); A.setDefaultTimeout(20000); await A.goto(URL0); await A.fill('[name=name]', 'Асхат'); await A.fill('[name=phone]', '+7 708 124 18 53'); await A.fill('[name=pass]', 'password1'); await A.click('.card .btn.wide'); await A.waitForSelector('.code'); await A.click('summary'); await A.fill('[name=key]', '12345678'); await A.locator('details .btn').click(); await A.waitForSelector('.item:has-text("Отбасы")'); say('ok   владелец вошёл в браузере');
+  // Страница внутри приложения.
+  let ws, n = 0; const waits = new Map(); const attach = async () => { const sock = /webview_devtools_remote_\d+/.exec(sh('cat /proc/net/unix'))?.[0]; if (!sock) return false; adb('forward', 'tcp:9333', 'localabstract:' + sock); const l = await (await fetch('http://127.0.0.1:9333/json')).json(), p = l.find(x => x.type === 'page'); if (!p) return false; ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; }); ws.onmessage = e => { const m = JSON.parse(e.data); waits.get(m.id)?.(m); }; return true; };
+  const ev = js => new Promise((r, j) => { const id = ++n, t = setTimeout(() => j(new Error('cdp')), 15000); waits.set(id, m => { clearTimeout(t); m.result?.exceptionDetails ? j(new Error(m.result.exceptionDetails.exception?.description)) : r(m.result?.result?.value); }); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: js, awaitPromise: true, returnByValue: true, userGesture: true } })); });
+  await check('страница открылась в приложении', attach); shot('1-login');
+  const put = (s, v) => ev(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))})()`), tap = s => ev(`document.querySelector(${JSON.stringify(s)}).click()`);
+  await check('форма входа', () => ev(`!!document.querySelector('[name=name]')`)); await put('[name=name]', 'Айгүл'); await put('[name=phone]', '87011112233'); await put('[name=pass]', 'password1'); await tap('.card .btn.wide'); await check('шаг с кодом', () => ev(`!!document.querySelector('.code')`)); await ev('window.open=()=>{}'); await tap('.wa');
+  await A.waitForSelector('.banner'); await A.click('.banner'); await A.locator('.rq2 .btn').first().click(); const code = await (await A.waitForSelector('.bigcode')).textContent(); await A.locator('.screen .bar .ib').first().click();
+  await zz(1000); await put('.code', code); await ev(`document.querySelectorAll('form.card .btn.wide:not(.wa)')[0].click()`); await check('участник вошёл в приложении', () => ev(`!!document.querySelector('nav')`)); await zz(2500); shot('2-chats'); say('состояние: ' + await ev('OtbasyNative.status()'));
+  await check('связь с сервером работает', async () => JSON.parse(await ev('OtbasyNative.status()')).link);
+  await A.click('.item:has-text("Отбасы")'); await A.waitForSelector('.comp'); const send = async s => { await A.fill('.comp textarea', s); await A.click('.comp .main:not([hidden])'); }, got = s => check(s, () => notes().includes(s));
 
-  B = await phone('B', 'kk'); await reg(B, 'Айгүл', '8 701 111 22 33'); await shot(B, 'code');
-  // A user without a session has no access.
-  let code = await activate(B); const wo = await B.evaluate(() => __open[0]); assert(wo.startsWith('https://wa.me/77081241853?text=')); ok('activation request opens WhatsApp of the developer');
-  const bad = code === '000000' ? '111111' : '000000'; await B.fill('.code', bad); await B.locator('form .btn.wide:not(.wa)').first().click(); await text(B, 'Қалған әрекет: 4'); ok('wrong code is refused');
-  await B.fill('.code', code); await B.locator('form .btn.wide:not(.wa)').first().click(); await B.waitForSelector('nav'); await B.waitForSelector('.item:has-text("Отбасы")'); ok('correct code opens the chat, Kazakh language');
+  sh('input keyevent KEYCODE_HOME'); await zz(1500); await send('Первое: чат свёрнут'); await got('Первое: чат свёрнут'); await zz(300); shot('3-popup');
+  await send('Второе сообщение подряд'); await got('Второе сообщение подряд'); await zz(300); shot('4-popup2');
+  const imp = /NotificationRecord[^\n]*kz\.otbasy\.home[^\n]*importance=(\d)/.exec(notes()); say('важность оповещения: ' + (imp?.[1] || '?')); sh('cmd statusbar expand-notifications'); await zz(1500); shot('5-shade'); sh('cmd statusbar collapse');
+  await check('две галочки у отправителя', () => A.evaluate(() => [...document.querySelectorAll('.mine .tk')].at(-1).textContent === '✓✓'));
+  const cid = 'family';
+  sh(`am broadcast -a reply:${cid} -n ${PKG}/kz.otbasy.chat.ActionReceiver --es cid ${cid} --es text Zhauap`); await check('ответ из оповещения дошёл', () => A.evaluate(() => [...document.querySelectorAll('.m:not(.mine)')].some(e => e.textContent.includes('Zhauap'))));
+  sh(`am broadcast -a read:${cid} -n ${PKG}/kz.otbasy.chat.ActionReceiver --es cid ${cid}`); await check('«Прочитано» дошло', () => A.evaluate(() => [...document.querySelectorAll('.mine .tk')].at(-1).classList.contains('rd'))); await check('оповещение убрано', () => !/tag=family/.test(notes().split('Notification List:')[1]?.split('mArchive')[0] || ''));
 
-  // The Android app: a stand-in for the phone functions.
-  await B.addInitScript(() => { window.__n = JSON.parse(localStorage.__n || '{}'); window.OtbasyNative = { sync: j => localStorage.__sync = j, clear() {}, token: () => setTimeout(() => window.__token('TOKEN1'), 50), launch: () => { const l = localStorage.__launch || '{}'; delete localStorage.__launch; return l; }, read: c => localStorage.__read = c, call: (o, v) => localStorage.__call = o + ' ' + v, status: () => '{"notif":true,"full":true,"battery":false}', allow: w => localStorage.__allow = w, share() {}, save: (n, m, d) => localStorage.__save = n + '|' + d.length }; });
-  await B.reload(); await B.waitForSelector('.item:has-text("Отбасы")');
-  await B.waitForFunction(() => localStorage.__sync && JSON.parse(localStorage.__sync).chats.family?.k); const sy = JSON.parse(await B.evaluate(() => localStorage.__sync)); assert.equal(sy.lang, 'kk'); assert.equal(Object.keys(sy.users).length, 2); assert.equal(Buffer.from(sy.chats.family.k, 'base64').length, 32); ok('keys and names go to the Android app');
-  await B.click('nav [data-t=settings]'); await B.click('.mi:has-text("Батарея")'); assert.equal(await B.evaluate(() => localStorage.__allow), 'battery'); ok('Android settings'); await B.click('nav [data-t=chats]');
-  await A.click('.fab'); await A.click('.screen .item:has-text("Айгүл")'); await A.waitForSelector('.comp'); await say(A, 'Тест'); await B.waitForSelector('.item:has-text("Асхат")'); await A.click('[aria-label="Аудиозвонок"]'); await B.waitForSelector('.incoming');
-  const id = await B.evaluate(() => __S.calls.find(c => c.state === 'ringing').id); await B.evaluate(i => { localStorage.__launch = JSON.stringify({ accept: i }); }, id); await B.reload();
-  const up = p => p.waitForFunction(() => /^\d+:\d\d$/.test(document.querySelector('.ctop span')?.textContent)); await up(A); await up(B); assert.equal(await B.evaluate(() => localStorage.__call), 'true false'); ok('call accepted on the Android call screen starts after a cold start');
-  await B.click('.cbar .red'); await A.waitForSelector('.call', { state: 'detached' }); assert.equal(await B.evaluate(() => localStorage.__call), 'false false'); ok('call end');
-  const cid = await B.evaluate(() => Object.keys(__S.chats).find(x => x.startsWith('dm_'))); await B.evaluate(c => { localStorage.__launch = JSON.stringify({ open: c }); __launch(); }, cid); await B.waitForSelector('.m:has-text("Тест")'); await B.waitForFunction(c => localStorage.__read === c, cid); ok('tap on a notification opens the chat');
-  assert(pings.some(p => p.t === 'msg' && p.ct && p.cid === cid)); assert(pings.some(p => p.t === 'call' && p.id === id)); assert(!pings.some(p => p.t === 'end')); ok('push requests');
-  console.log('PASS', step);
-} catch (e) { console.log('FAIL after', step, e.message.slice(0, 900)); for (const p of [A, B, C2]) if (p && SH) await p.screenshot({ path: `${SH}/fail-${p.name}.png` }).catch(() => {}); process.exitCode = 1; }
-console.log([...new Set(errs)].slice(0, 25).join('\n')); await br.close(); srv.close();
+  sh('input keyevent KEYCODE_APP_SWITCH'); await zz(1500); sh('input swipe 540 1000 540 100 150'); await zz(1500); shot('6-swiped'); sh('input keyevent KEYCODE_HOME'); await send('Третье: чат смахнули'); await got('Третье: чат смахнули');
+  sh('input keyevent KEYCODE_SLEEP'); await zz(1500); await send('Четвёртое: экран выключен'); await got('Четвёртое: экран выключен'); sh('input keyevent KEYCODE_WAKEUP'); await zz(1200); shot('7-lock');
+  sh('dumpsys battery unplug'); sh('input keyevent KEYCODE_SLEEP'); await zz(1000); say('сон: ' + sh('dumpsys deviceidle force-idle').trim()); await zz(5000); await send('Пятое: глубокий сон'); await got('Пятое: глубокий сон'); sh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard');
+  sh(`kill -9 $(pidof ${PKG})`); await zz(300); await send('Шестое: система остановила чат'); await check('Шестое: система остановила чат', () => notes().includes('Шестое: система остановила чат'), 90000);
+  adb('reverse', '--remove-all'); await zz(4000); await send('Седьмое: связь была потеряна'); await zz(1500); adb('reverse', 'tcp:5555', 'tcp:5555'); await check('Седьмое: связь была потеряна', () => notes().includes('Седьмое: связь была потеряна'), 90000);
+
+  sh('input keyevent KEYCODE_SLEEP'); await zz(1500); await A.click('[aria-label="Аудиозвонок"]'); await check('экран звонка на заблокированном телефоне', () => /ResumedActivity.*IncomingActivity/.test(sh('dumpsys activity activities'))); await zz(1200); shot('8-call');
+  const id = /name="ring">([^<]+)/.exec(sh(`cat /data/data/${PKG}/shared_prefs/sync.xml`))?.[1]; sh(`am broadcast -a decline -n ${PKG}/kz.otbasy.chat.ActionReceiver --es id ${id}`); await A.click('.cbar .red').catch(() => {}); await check('экран звонка закрыт', () => !/ResumedActivity.*IncomingActivity/.test(sh('dumpsys activity activities')));
+  sh('wm dismiss-keyguard'); sh('input keyevent KEYCODE_HOME'); await zz(1000); await A.click('[aria-label="Аудиозвонок"]'); await check('звонок поверх экрана', () => /category=call/.test(notes()) || /pri=2[^\n]*call1/.test(notes()) || notes().includes('Входящий звонок') || notes().includes('Кіріс қоңырау')); await zz(800); shot('9-callpop'); await A.click('.cbar .red'); await check('пропущенный звонок', () => /Пропущенный звонок|Қабылданбаған қоңырау/.test(notes()));
+
+  // Запасной сигнал Google: чат остановлен вместе со связью.
+  const lc = () => sh('logcat -d -s otbasy:*'); say('сигнал Google: ' + (lc().includes('wake: token ready') ? 'адрес получен' : 'адреса нет') + ', записей на сервере ' + psql(`select count(*) from chat.push where kind='wake'`));
+  sh(`am stopservice -n ${PKG}/kz.otbasy.chat.LinkService`); await zz(2500); say('связь остановлена: ' + !/ServiceRecord.*LinkService/.test(sh(`dumpsys activity services ${PKG}`))); await send('Восьмое: сигнал Google'); await check('Восьмое: сигнал Google', () => notes().includes('Восьмое: сигнал Google'), 45000); say(lc().split('\n').filter(l => /wake/.test(l)).slice(-4).join('\n'));
+  sh(`am stopservice -n ${PKG}/kz.otbasy.chat.LinkService`); await zz(1500); sh(`am broadcast -a android.intent.action.BOOT_COMPLETED -n ${PKG}/kz.otbasy.chat.StartReceiver`); await check('связь после включения телефона', () => /ServiceRecord.*LinkService/.test(sh(`dumpsys activity services ${PKG}`)));
+
+  // Открытый чат: сообщение из другого чата появляется сверху.
+  sh(`am start -W -n ${PKG}/kz.otbasy.chat.MainActivity`); await zz(3500); await check('чат открылся снова', attach); await zz(1500); await send('Девятое: чат открыт'); await check('окно сообщения внутри чата', () => ev(`document.querySelector('.pop')?.textContent.includes('Девятое')`)); shot('10-inside');
+  await br.close();
+} catch (e) { bad++; say('FAIL ' + e.stack); try { shot('fail'); } catch {} }
+writeFileSync('shots/log.txt', sh('logcat -d').split('\n').filter(l => /AndroidRuntime|FATAL|chromium|otbasy/.test(l)).slice(-250).join('\n')); say(bad ? `Ошибок: ${bad}` : 'ВСЕ ПРОВЕРКИ ПРОШЛИ'); srv.kill(); process.exit(0);

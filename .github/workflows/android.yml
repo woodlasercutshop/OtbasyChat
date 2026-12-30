@@ -1,10 +1,14 @@
 name: Build Android app
 on:
   push:
-    paths: ['android/**', '.github/workflows/android.yml']
+    branches: [home-server]
+    paths: ['android/**', 'test/native.mjs', 'server/**', 'src/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: android
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,16 +16,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3' }
       - run: gradle -p android :app:assembleRelease :app:assembleDebug --no-daemon
+      - run: npm ci && npm run build && sudo bash test/base.sh
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
-        with: { api-level: 34, arch: x86_64, target: google_apis, script: bash android/smoke.sh }
-      # The unsigned app and screenshots go to the branch android-build. The signature is added on another computer.
-      - run: |
+        env: { CHROME: /usr/bin/google-chrome }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, script: node test/native.mjs }
+      # Приложение без подписи и снимки идут в ветку android-home. Подпись ставится отдельно.
+      - if: always()
+        run: |
           mkdir -p out shots && cp android/app/build/outputs/apk/release/*.apk shots/* out/ || true
-          cd out && git init -q -b android-build && git add -A
+          cd out && git init -q -b android-home && git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" android-build
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" android-home
