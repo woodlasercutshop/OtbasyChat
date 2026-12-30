@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
     // The chat itself shows the call while the app is open.
     if (!App.prefs(this).getString("ring", "").isEmpty()) Alerts.stopRing(this);
   }
-  @Override protected void onPause() { super.onPause(); }
+  @Override protected void onPause() { super.onPause(); App.visible = false; }
   @Override protected void onStop() { super.onStop(); App.visible = false; }
   @Override protected void onDestroy() { App.visible = false; stopService(new Intent(this, CallService.class)); web.destroy(); super.onDestroy(); }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
