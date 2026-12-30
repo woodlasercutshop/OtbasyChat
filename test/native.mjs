@@ -1,17 +1,17 @@
 // Проверка приложения Android с настоящим сервером чата. Запускает GitHub Actions на эмуляторе.
 import { chromium } from 'playwright-core'; import { spawn, execFileSync, execSync } from 'child_process'; import { mkdirSync, writeFileSync, rmSync } from 'fs'; import crypto from 'crypto';
-const PKG = 'kz.otbasy.home', PG = '/tmp/otb-pg', URL0 = 'http://localhost:5555/OtbasyChat/', zz = ms => new Promise(r => setTimeout(r, ms)), log = []; mkdirSync('shots', { recursive: true });
+const PKG = 'kz.otbasy.home', PG = '/tmp/otb-pg', URL0 = 'http://localhost:5700/OtbasyChat/', zz = ms => new Promise(r => setTimeout(r, ms)), log = []; mkdirSync('shots', { recursive: true });
 const say = s => { console.log(s); log.push(s); writeFileSync('shots/result.txt', log.join('\n') + '\n'); };
 const adb = (...a) => { try { return execFileSync('adb', a, { maxBuffer: 5e7, timeout: 60000 }).toString(); } catch (e) { return 'ERR ' + (e.stdout || '') + (e.stderr || e.message); } };
 const sh = c => adb('shell', c), shot = n => writeFileSync(`shots/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 5e7 }));
 const psql = q => execSync(`psql -h ${PG} -p 5499 -U shop_otbasy -XqAt shop_otbasy`, { input: q }).toString().trim();
 rmSync('/tmp/otb-files', { recursive: true, force: true }); writeFileSync('home/www/config.js', "window.OTBASY_CONFIG={ownerPhone:'77081241853',test:true};");
-const srv = spawn('node', ['home/server.mjs'], { stdio: 'inherit', env: { ...process.env, PORT: '5555', SHOP_PGHOST: PG, SHOP_PGPORT: '5499', SHOP_DB: 'shop_otbasy', SHOP_FILES: '/tmp/otb-files', SHOP_WWW: 'home/www', SHOP_BASE: 'http://localhost:5555/OtbasyChat', OLD_AUTH: 'http://127.0.0.1:1', OLD_FIRESTORE: 'http://127.0.0.1:1' } }); await zz(2000);
+const srv = spawn('node', ['home/server.mjs'], { stdio: 'inherit', env: { ...process.env, PORT: '5700', SHOP_PGHOST: PG, SHOP_PGPORT: '5499', SHOP_DB: 'shop_otbasy', SHOP_FILES: '/tmp/otb-files', SHOP_WWW: 'home/www', SHOP_BASE: 'http://localhost:5700/OtbasyChat', OLD_AUTH: 'http://127.0.0.1:1', OLD_FIRESTORE: 'http://127.0.0.1:1' } }); await zz(2000);
 psql(`insert into home.kv values('mode','live') on conflict (key) do update set value='live'; insert into home.kv values ('owner_code', '${crypto.createHash('sha256').update('owner12345678').digest('hex')}|${Date.now() + 9e6}') on conflict (key) do update set value=excluded.value`);
 let bad = 0; const check = async (name, f, ms = 30000) => { const t = Date.now(); let r; while (Date.now() - t < ms) { try { r = await f(); } catch (e) { r = 0; } if (r) { say(`ok   ${name}: ${((Date.now() - t) / 1000).toFixed(1)} с`); return r; } await zz(250); } bad++; say(`FAIL ${name}`); return null; };
 const notes = () => sh('dumpsys notification --noredact');
 try {
-  adb('install', '-r', '-g', 'android/app/build/outputs/apk/debug/app-debug.apk'); adb('root'); await zz(3000); adb('wait-for-device'); adb('reverse', 'tcp:5555', 'tcp:5555');
+  adb('install', '-r', '-g', 'android/app/build/outputs/apk/debug/app-debug.apk'); adb('root'); await zz(3000); adb('wait-for-device'); adb('reverse', 'tcp:5700', 'tcp:5700');
   sh(`run-as ${PKG} mkdir -p shared_prefs`); sh(`echo "<map><string name='site'>${URL0}</string></map>" > /data/local/tmp/d.xml; chmod 644 /data/local/tmp/d.xml; run-as ${PKG} cp /data/local/tmp/d.xml shared_prefs/debug.xml`);
   sh(`dumpsys deviceidle whitelist +${PKG}`); sh('settings put global window_animation_scale 0'); sh(`am start -W -n ${PKG}/kz.otbasy.chat.MainActivity`); await zz(6000);
   const br = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), cx = await br.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true, permissions: ['microphone', 'camera'], bypassCSP: true }); await cx.addInitScript(() => { localStorage['otb.lang'] = 'ru'; window.open = () => {}; });
@@ -39,7 +39,7 @@ try {
   sh('input keyevent KEYCODE_SLEEP'); await zz(1500); await send('Четвёртое: экран выключен'); await got('Четвёртое: экран выключен'); sh('input keyevent KEYCODE_WAKEUP'); await zz(1200); shot('7-lock');
   sh('dumpsys battery unplug'); sh('input keyevent KEYCODE_SLEEP'); await zz(1000); say('сон: ' + sh('dumpsys deviceidle force-idle').trim()); await zz(5000); await send('Пятое: глубокий сон'); await got('Пятое: глубокий сон'); sh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard');
   sh(`kill -9 $(pidof ${PKG})`); await zz(300); await send('Шестое: система остановила чат'); await check('Шестое: система остановила чат', () => notes().includes('Шестое: система остановила чат'), 90000);
-  adb('reverse', '--remove-all'); await zz(4000); await send('Седьмое: связь была потеряна'); await zz(1500); adb('reverse', 'tcp:5555', 'tcp:5555'); await check('Седьмое: связь была потеряна', () => notes().includes('Седьмое: связь была потеряна'), 90000);
+  adb('reverse', '--remove-all'); await zz(4000); await send('Седьмое: связь была потеряна'); await zz(1500); adb('reverse', 'tcp:5700', 'tcp:5700'); await check('Седьмое: связь была потеряна', () => notes().includes('Седьмое: связь была потеряна'), 90000);
 
   sh('input keyevent KEYCODE_SLEEP'); await zz(1500); await A.click('[aria-label="Аудиозвонок"]'); await check('экран звонка на заблокированном телефоне', () => /ResumedActivity.*IncomingActivity/.test(sh('dumpsys activity activities'))); await zz(1200); shot('8-call');
   const id = /name="ring">([^<]+)/.exec(sh(`cat /data/data/${PKG}/shared_prefs/sync.xml`))?.[1]; sh(`am broadcast -a decline -n ${PKG}/kz.otbasy.chat.ActionReceiver --es id ${id}`); await A.click('.cbar .red').catch(() => {}); await check('экран звонка закрыт', () => !/ResumedActivity.*IncomingActivity/.test(sh('dumpsys activity activities')));
