@@ -2,7 +2,7 @@ import * as F from './fb.js';
 import * as C from './crypto.js';
 import { t } from './i18n.js';
 import { kv, ms, uid, toast, shrink } from './util.js';
-const { db, doc, collection, query, where, orderBy, limit, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, getDocFromCache, serverTimestamp, deleteField, Timestamp, Bytes } = F;
+const { db, doc, collection, query, where, orderBy, limit, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, serverTimestamp, deleteField, Timestamp } = F;
 
 export const S = { me: null, sid: null, owner: null, users: {}, chats: {}, prefs: {}, status: [], calls: [], requests: [], open: null, priv: null };
 export const bus = new EventTarget();
@@ -44,8 +44,8 @@ export async function start(uidv, sid) {
     emit('status');
   }, fail));
   if (isOwner()) live(onSnapshot(Co('requests'), s => { S.requests = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); emit('requests', s); }, fail));
-  const beat = () => document.visibilityState === 'visible' && setDoc(D('presence', S.me), { at: serverTimestamp() }, { merge: true }).catch(() => {});
-  beat(); const iv = setInterval(beat, 120000); document.addEventListener('visibilitychange', beat); live(() => clearInterval(iv));
+  const beat = () => setDoc(D('presence', S.me), { at: serverTimestamp(), off: document.hidden }, { merge: true }).catch(() => {});
+  beat(); const iv = setInterval(() => document.hidden || beat(), 120000); document.addEventListener('visibilitychange', beat); live(() => clearInterval(iv));
   getDocs(query(Co('status'), where('from', '==', S.me))).then(s => s.forEach(d => ms(d.data().at) < Date.now() - 864e5 && delStatus({ id: d.id, ...d.data() }))).catch(() => {});
 }
 export function stop() { subs.splice(0).forEach(f => f()); Object.keys(S.chats).forEach(drop); }
@@ -54,7 +54,7 @@ const waitKey = cid => S.chats[cid]?.key ? Promise.resolve(S.chats[cid].key) : n
 
 async function ensureFamily() {
   const d = await getDoc(D('chats', 'family')).catch(() => null);
-  if (d?.exists()) return;
+  if (!d || d.exists()) return;
   const raw = C.rnd(32);
   await setDoc(D('chats', 'family'), { type: 'group', name: 'Отбасы', members: [S.me], admins: [S.me], by: S.me, at: serverTimestamp(), keys: { [S.me]: await C.wrapFor(raw, user(S.me).pub) } });
   await updateDoc(D('users', S.me), { approved: true });
@@ -69,6 +69,8 @@ async function upsert(id, data) {
   try { c.raw = await C.unwrapRaw(data.keys[S.me], S.priv); c.key = await C.chatKey(c.raw); } catch (e) { console.warn('key', id, e); return; }
   if (S.chats[id] !== c) return;
   (keyWait[id] || []).splice(0).forEach(r => r(c.key));
+  // Собеседник начал заново: даём ему ключ личного чата.
+  const o = data.type === 'dm' && data.members.find(x => !data.keys[x]); if (o && S.users[o]?.pub) C.wrapFor(c.raw, S.users[o].pub).then(k => updateDoc(D('chats', id), { ['keys.' + o]: k })).catch(() => {});
   c.subs.push(onSnapshot(D('chats', id, 'live', S.me), s => { const x = s.data({ serverTimestamps: 'estimate' }); c.myRead = ms(x?.read); c.myDlv = ms(x?.dlv); emit('chats'); }, fail));
   listen(c);
 }
@@ -147,20 +149,17 @@ export async function removeMember(c, u) {
 export const setChat = (c, o) => updateDoc(D('chats', c.id), o).catch(fail);
 
 // ---- Files. Each file is encrypted and split into parts under 1 MB. ----
-const PART = 900000; export const MAX_MB = 20;
+const PART = 900000; export const MAX_MB = 50;
 export async function putBlob(base, key, blob, exp) {
-  const id = uid(), u8 = new Uint8Array(await blob.arrayBuffer()), n = Math.max(1, Math.ceil(u8.length / PART));
-  for (let i = 0; i < n; i++) {
-    if (n > 1) toast(t('upload', Math.round(i / n * 100)), true);
-    await setDoc(D(...base, 'blobs', id + '_' + i), { from: S.me, d: Bytes.fromUint8Array(await C.encBytes(key, u8.subarray(i * PART, (i + 1) * PART))), exp });
-  }
-  if (n > 1) toast(''); return { id, n };
+  const id = uid(), u8 = new Uint8Array(await blob.arrayBuffer()), n = Math.max(1, Math.ceil(u8.length / PART)); let next = 0, done = 0;
+  const work = async () => { while (next < n) { const i = next++; await F.putBlob([...base, id + '_' + i].join('/'), await C.encBytes(key, u8.subarray(i * PART, (i + 1) * PART)), exp && ms(exp)); if (n > 1) toast(t('upload', Math.round(++done / n * 100)), true); } };
+  if (n > 1) toast(t('upload', 0), true); try { await Promise.all([work(), work(), work()]); } finally { if (n > 1) toast(''); } return { id, n };
 }
 const urls = new Map();
 export function getBlob(base, key, b, mime) {
   if (!urls.has(b.id)) urls.set(b.id, (async () => {
     const parts = [];
-    for (let i = 0; i < b.n; i++) { const r = D(...base, 'blobs', b.id + '_' + i); let d; try { d = await getDocFromCache(r); } catch { d = await getDoc(r); } parts.push(await C.decBytes(key, d.data().d.toUint8Array())); }
+    for (let i = 0; i < b.n; i++) parts.push(await C.decBytes(key, await F.getBlob([...base, b.id + '_' + i].join('/'))));
     const bl = new Blob(parts, { type: mime }); return { blob: bl, url: URL.createObjectURL(bl) };
   })().catch(e => { urls.delete(b.id); throw e; }));
   return urls.get(b.id);
@@ -172,7 +171,7 @@ export const media = m => getBlob(['chats', m.cid], S.chats[m.cid].key, m.blob, 
 export async function send(c, type, body, o = {}) {
   const e = await C.enc(c.key, body), r = doc(Co('chats', c.id, 'messages'));
   const p = setDoc(r, { from: S.me, at: serverTimestamp(), type, ...e, exp: c.ttl && type !== 'sys' ? Timestamp.fromMillis(Date.now() + c.ttl * 1000) : undefined, ...o });
-  p.then(() => type !== 'sys' && emit('sent', { t: 'msg', cid: c.id, mt: type, ct: e.ct.length < 2600 ? e.ct : undefined, iv: e.iv }), fail); if (navigator.onLine && type === 'sys') await p; return r.id;
+  p.catch(fail); if (navigator.onLine && type === 'sys') await p; return r.id;
 }
 const vthumb = f => new Promise(r => {
   const v = document.createElement('video'), u = URL.createObjectURL(f); v.muted = v.playsInline = true; v.preload = 'auto'; v.src = u; const z = setTimeout(() => r({}), 5000);

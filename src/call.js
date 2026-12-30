@@ -2,11 +2,11 @@
 import * as F from './fb.js';
 import * as C from './crypto.js';
 import { S, D, Co, on, user, face } from './store.js';
-import { N, ping } from './push.js';
+import { N } from './push.js';
 import { t } from './i18n.js';
 import { h, ib, ic, avatar, toast, dur, ms, uid } from './util.js';
 const { setDoc, updateDoc, deleteDoc, getDoc, onSnapshot, query, where, addDoc, serverTimestamp } = F;
-const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, ...(F.cfg.turn || [])] };
+const ICE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.nextcloud.com:443'] }, ...(F.cfg.turn || [])] };
 let cur = null;
 export const inCall = () => !!cur;
 
@@ -34,7 +34,7 @@ export async function startCall(c, video) {
     await setDoc(D('calls', id), { chat: c.id, from: S.me, members: c.members, video, at: serverTimestamp(), joined: { [S.me]: cur.nonce }, ended: false });
     const e = { chat: c.id, from: S.me, video, at: serverTimestamp() };
     await Promise.all([setDoc(D('users', S.me, 'calls', id), { ...e, state: 'out' }), ...others.map(u => setDoc(D('users', u, 'calls', id), { ...e, state: 'ringing' }))]);
-    ping({ t: 'call', cid: c.id, id }); run();
+    run();
   } catch (e) { toast(t('err', e.code)); hang(); }
   const k = cur; if (k) k.to = setTimeout(() => cur === k && !Object.keys(k.peers).length && hang(), 45000);
 }
@@ -92,7 +92,6 @@ export async function hang(remote) {
   for (const u in k.peers) { k.peers[u].pc.onconnectionstatechange = null; k.peers[u].pc.close(); }
   k.el.remove(); toast(t('ended'));
   if (!remote) { const left = Object.keys(k.joined || {}).filter(u => u !== S.me).length; await updateDoc(D('calls', k.id), { ['joined.' + S.me]: F.deleteField(), ...(k.c.type === 'dm' || left < 2 ? { ended: true } : {}) }).catch(() => {}); }
-  const miss = k.out ? k.rung.filter(u => !(u in (k.ever || {}))) : []; if (miss.length) ping({ t: 'end', cid: k.c.id, id: k.id, to: miss });
   if (k.out) for (const u of k.rung) if (!(u in (k.ever || {}))) updateDoc(D('users', u, 'calls', k.id), { state: 'missed' }).catch(() => {});
   if (k.t0) updateDoc(D('users', S.me, 'calls', k.id), { state: (k.out ? 'out' : 'answered') + ':' + Math.round((Date.now() - k.t0) / 1000) }).catch(() => {});
 }

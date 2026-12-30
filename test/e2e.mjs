@@ -1,15 +1,17 @@
-// Test with the Firebase emulators. Run: npm test
-import { chromium } from 'playwright-core'; import http from 'http'; import { readFile } from 'fs/promises'; import { mkdirSync } from 'fs'; import assert from 'assert';
+// Проверка чата с настоящим сервером и учебной базой: npm test
+import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs'; import assert from 'assert';
 const SH = process.env.SHOTS; if (SH) mkdirSync(SH, { recursive: true });
-const TY = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png' };
-const cfg = `window.OTBASY_CONFIG={ownerPhone:'77081241853',emulator:true,firebase:{apiKey:'x',projectId:'demo-otbasy',appId:'1:1:web:1'}}`;
-const srv = http.createServer(async (q, r) => { const f = q.url.split('?')[0].slice(1) || 'index.html'; try { const d = f === 'config.js' ? cfg : await readFile('public/' + f); r.setHeader('content-type', TY[f.split('.').pop()] || 'text/plain'); r.end(d); } catch { r.statusCode = 404; r.end(); } }).listen(5555);
-const br = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
+import { spawn, execSync } from 'child_process'; import { rmSync, writeFileSync } from 'fs'; import crypto from 'crypto';
+const PG = process.env.PGTMP || '/tmp/otb-pg', psql = q => execSync(`psql -h ${PG} -p 5499 -U shop_otbasy -XqAt shop_otbasy`, { input: q }).toString().trim(), URL0 = 'http://localhost:5555/OtbasyChat/';
+rmSync('/tmp/otb-files', { recursive: true, force: true }); writeFileSync('home/www/config.js', "window.OTBASY_CONFIG={ownerPhone:'77081241853',test:true};");
+const srv = spawn('node', ['home/server.mjs'], { stdio: 'inherit', env: { ...process.env, PORT: '5555', SHOP_PGHOST: PG, SHOP_PGPORT: '5499', SHOP_DB: 'shop_otbasy', SHOP_FILES: '/tmp/otb-files', SHOP_WWW: 'home/www', SHOP_BASE: 'http://localhost:5555/OtbasyChat', OLD_AUTH: 'http://127.0.0.1:1', OLD_FIRESTORE: 'http://127.0.0.1:1' } }); await new Promise(r => setTimeout(r, 1500));
+psql(`insert into home.kv values('mode','live') on conflict (key) do update set value='live'; insert into home.kv values ('owner_code', '${crypto.createHash('sha256').update('owner12345678').digest('hex')}|${Date.now() + 9e5}') on conflict (key) do update set value=excluded.value`);
+const br = await chromium.launch({ executablePath: process.env.CHROME, args: [...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 const errs = []; let step = 0; const ok = s => console.log(`ok ${++step} ${s}`);
 async function phone(name, lang = 'ru') {
   const c = await br.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', bypassCSP: true, permissions: ['geolocation', 'notifications', 'camera', 'microphone', 'clipboard-read', 'clipboard-write'], geolocation: { latitude: 43.238949, longitude: 76.889709 } });
-  await c.addInitScript(l => { if (!localStorage.lang) localStorage.lang = l; window.__open = []; window.open = u => { window.__open.push(u); }; }, lang);
-  const p = await c.newPage(); p.setDefaultTimeout(12000); p.name = name; p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => /warning|error/.test(m.type()) && errs.push(name + ' console: ' + m.text().slice(0, 300))); await p.goto('http://localhost:5555/index.html'); return p;
+  await c.addInitScript(l => { if (!localStorage['otb.lang']) localStorage['otb.lang'] = l; window.__open = []; window.open = u => { window.__open.push(u); }; }, lang);
+  const p = await c.newPage(); p.setDefaultTimeout(12000); p.name = name; p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => /warning|error/.test(m.type()) && errs.push(name + ' console: ' + m.text().slice(0, 300))); await p.goto(URL0); return p;
 }
 const shot = (p, n) => SH && p.screenshot({ path: `${SH}/${n}.png` });
 async function reg(p, n, ph, pw = 'password1') { await p.fill('[name=name]', n); await p.fill('[name=phone]', ph); await p.fill('[name=pass]', pw); await p.click('.card .btn.wide'); await p.waitForSelector('.code'); }
@@ -26,8 +28,8 @@ async function activate(p, id) {
 let A, B, C2;
 try {
   A = await phone('A'); await shot(A, 'login'); await reg(A, 'Асхат', '+7 708 124 18 53');
-  await A.click('summary'); await A.fill('[name=key]', 'WRONG'); await A.locator('details .btn').click(); await text(A, 'Ключ неверный'); ok('wrong owner key is refused');
-  await A.fill('[name=key]', 'TESTKEY'); await A.locator('details .btn').click(); await A.waitForSelector('nav'); await A.waitForSelector('.item:has-text("Отбасы")'); ok('owner activation, family group');
+  await A.click('summary'); await A.fill('[name=key]', '11111111'); await A.locator('details .btn').click(); await text(A, 'Код неверный'); ok('wrong owner key is refused');
+  await A.fill('[name=key]', '12345678'); await A.locator('details .btn').click(); await A.waitForSelector('nav'); await A.waitForSelector('.item:has-text("Отбасы")'); ok('owner activation, family group');
 
   B = await phone('B', 'kk'); await reg(B, 'Айгүл', '8 701 111 22 33'); await shot(B, 'code');
   // A user without a session has no access.
@@ -84,4 +86,4 @@ try {
   await C2.click('.tabs2 button >> nth=1'); await C2.fill('[name=phone]', '77023334455'); await C2.fill('[name=pass]', 'password1'); await C2.click('.card .btn.wide'); await C2.waitForSelector('.code'); ok('closed user cannot enter without a code');
   console.log('PASS', step);
 } catch (e) { console.log('FAIL after', step, e.message.slice(0, 900)); for (const p of [A, B, C2]) if (p && SH) await p.screenshot({ path: `${SH}/fail-${p.name}.png` }).catch(() => {}); process.exitCode = 1; }
-console.log([...new Set(errs)].slice(0, 25).join('\n')); await br.close(); srv.close();
+console.log([...new Set(errs)].slice(0, 25).join('\n')); await br.close(); srv.kill();

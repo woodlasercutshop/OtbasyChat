@@ -1,22 +1,23 @@
 import * as F from './fb.js';
+import { L } from './ls.js';
 import * as C from './crypto.js';
 import * as X from './store.js';
 import { S, on, emit, user, nameOf, face, peer, unread, visible, pref, isOwner } from './store.js';
-import { loginForm, codeStep, noConfig, sidOf, langSwitch, wa } from './auth.js';
+import { loginForm, codeStep, waitMove, langSwitch, wa } from './auth.js';
 import { startCall, joinCall, watchCalls, beep, inCall, acceptCall } from './call.js';
-import { N, initPush, subscribe, unsubscribe, syncKeys, pushOn, ping } from './push.js';
+import { N, initPush, subscribe, unsubscribe, syncKeys, pushOn } from './push.js';
 import { t, lang, setLang } from './i18n.js';
 import { h, $, ic, ib, ms, hm, day, when, dur, size, avatar, rich, toast, pick, shrink, square, kv, push, back, backAll, screen, sheet, menu, ask, prompt2 } from './util.js';
-const INSTALL = new URL('install.html', location.href.split(/[?#]/)[0]).href;
+const INSTALL = new URL('install.html', document.baseURI).href;
 let tab = 'chats', find = '', showArch = false;
 
 // ---- Theme and app lock ----
-const theme = () => { const m = localStorage.theme || 'auto', d = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; $('meta[name=theme-color]').content = d ? '#10232b' : '#0b7285'; };
+const theme = () => { const m = L.theme || 'auto', d = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; $('meta[name=theme-color]').content = d ? '#10232b' : '#0b7285'; };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme); theme();
 let hiddenAt = 0;
 function lock() {
-  if (!localStorage.pin || $('.lock')) return;
-  const p = JSON.parse(localStorage.pin), msg = h('p.err'), i = h('input.code', { type: 'password', inputMode: 'numeric', maxLength: 4, autocomplete: 'off', 'aria-label': t('pinAsk') });
+  if (!L.pin || $('.lock')) return;
+  const p = JSON.parse(L.pin), msg = h('p.err'), i = h('input.code', { type: 'password', inputMode: 'numeric', maxLength: 4, autocomplete: 'off', 'aria-label': t('pinAsk') });
   i.oninput = async () => { if (i.value.length < 4) return; const v = i.value; i.value = ''; if (await C.pinHash(v, p.s) === p.h) el.remove(); else msg.textContent = t('pinBad'); };
   const el = h('div.lock', null, h('img.logo', { src: 'icon.svg', alt: '' }), h('h2', null, t('pinAsk')), i, msg); document.body.append(el); i.focus();
 }
@@ -28,8 +29,8 @@ const brief = m => m.deleted ? '🚫 ' + t('deleted') : m.b.bad ? '🔒 ' + t('u
 const ttlName = v => t({ 0: 'off', 86400: 'd1', 604800: 'd7', 7776000: 'd90' }[v || 0]);
 const sysText = m => t(m.b.k, ...(m.b.k === 'sysTtl' ? [m.b.a[0], ttlName(m.b.a[1])] : m.b.a));
 const ticks = m => {
-  if (m.pend) return h('span.tk', null, '🕓'); const c = S.chats[m.cid], o = c.members.filter(x => x !== S.me), a = ms(m.at), L = live[m.cid] || {};
-  const rd = !o.length || o.every(u => ms(L[u]?.read) >= a), dl = rd || o.every(u => Math.max(ms(L[u]?.dlv), ms(L[u]?.read)) >= a);
+  if (m.pend) return h('span.tk', null, '🕓'); const c = S.chats[m.cid], o = c.members.filter(x => x !== S.me), a = ms(m.at), V1 = live[m.cid] || {};
+  const rd = !o.length || o.every(u => ms(V1[u]?.read) >= a), dl = rd || o.every(u => Math.max(ms(V1[u]?.dlv), ms(V1[u]?.read)) >= a);
   return h('span.tk' + (rd ? '.rd' : ''), { title: t(rd ? 'readBy' : dl ? 'dlvBy' : 'sentTo') }, dl ? '✓✓' : '✓');
 };
 const live = {};
@@ -46,14 +47,14 @@ function home() {
 }
 let lt; const list = () => { clearTimeout(lt); lt = setTimeout(list1, 20); };
 function list1() {
-  const L = $('#list'); if (!L) return;
+  const box = $('#list'); if (!box) return;
   const all = Object.values(S.chats).filter(c => c.key), n = all.filter(c => unread(c) || S.prefs.unread?.[c.id]).length;
   const set = (id, v) => { const b = $(`nav [data-t=${id}] .badge`); if (b) { b.textContent = v || ''; b.hidden = !v; } };
-  set('chats', n); set('status', S.status.filter(s => s.from !== S.me && !s.seen?.[S.me]).length); set('calls', S.calls.filter(c => c.state === 'missed' && ms(c.at) > +(localStorage.callsSeen || 0)).length);
+  set('chats', n); set('status', S.status.filter(s => s.from !== S.me && !s.seen?.[S.me]).length); set('calls', S.calls.filter(c => c.state === 'missed' && ms(c.at) > +(L.callsSeen || 0)).length);
   const rq = S.requests.filter(r => r.status === 'pending').length; set('settings', rq);
   navigator.setAppBadge?.(n).catch(() => {}); document.title = (n ? `(${n}) ` : '') + t('app');
-  if (tab === 'calls') localStorage.callsSeen = Date.now();
-  const y = L.scrollTop; L.replaceChildren(...{ chats: chatList, status: statusList, calls: callList, settings: settings }[tab](all).flat(9).filter(Boolean)); L.scrollTop = y;
+  if (tab === 'calls') L.callsSeen = Date.now();
+  const y = box.scrollTop; box.replaceChildren(...{ chats: chatList, status: statusList, calls: callList, settings: settings }[tab](all).flat(9).filter(Boolean)); box.scrollTop = y;
 }
 const row = (o, cls, click, a, b, c, ctx) => h('button.item' + cls, { type: 'button', onclick: click, oncontextmenu: ctx && (e => { e.preventDefault(); ctx(); }) }, avatar(o), h('span.mid', null, h('span.l1', null, a), h('span.l2', null, b)), c);
 const lastOf = c => visible(c).at(-1), stamp = c => ms(lastOf(c)?.at || c.at);
@@ -62,7 +63,7 @@ function chatList(all) {
   let cs = f ? all.filter(c => face(c).name.toLowerCase().includes(f)) : showArch ? arch : all.filter(c => !P.arch?.[c.id]);
   cs = cs.filter(c => c.type === 'group' || lastOf(c) || S.open === c.id || f).sort((a, b) => (P.pinned?.[b.id] ? 1 : 0) - (P.pinned?.[a.id] ? 1 : 0) || stamp(b) - stamp(a));
   const rq = S.requests.filter(r => r.status === 'pending');
-  const out = [rq.length && !f ? h('button.banner', { onclick: requests }, `${t('requests')}: ${rq.length}`) : null,
+  const out = [N && !f && fresh && h('button.banner', { onclick: () => N.out(new URL('otbasy-chat.apk', document.baseURI).href) }, t('newApp')), N && !f && !nativeOk() && h('button.banner.setup', { onclick: () => { tab = 'settings'; home(); } }, t('setUp')), rq.length && !f ? h('button.banner', { onclick: requests }, `${t('requests')}: ${rq.length}`) : null,
     showArch && !f ? h('button.arch', { onclick: () => { showArch = false; list(); } }, ic('back'), t('archived')) : arch.length && !f ? h('button.arch', { onclick: () => { showArch = true; list(); } }, t('archived'), h('span', null, arch.length)) : null,
     cs.map(c => { const m = lastOf(c), u = unread(c), o = face(c), who = m && c.type === 'group' && m.type !== 'sys' && m.from !== S.me ? user(m.from).name.split(' ')[0] + ': ' : '';
       return row(o, S.open === c.id ? '.sel' : '', () => openChat(c.id), [h('b', null, o.name), h('time' + (u ? '.hot' : ''), null, m ? when(m.at) : '')],
@@ -105,7 +106,7 @@ async function openChat(id, focus) {
   await backAll(); const c = S.chats[id]; if (!c) return;
   S.open = id; const o = face(c), p = peer(c);
   const sub = h('small'), msgs = h('div.msgs', { onscroll: () => { if (msgs.scrollTop < 60) X.older(c); V.jump.hidden = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 200; } });
-  const ta = h('textarea', { rows: 1, placeholder: t('msgPh'), 'aria-label': t('msgPh'), value: localStorage['draft:' + id] || '' });
+  const ta = h('textarea', { rows: 1, placeholder: t('msgPh'), 'aria-label': t('msgPh'), value: L['draft:' + id] || '' });
   const bSend = ib('send', t('send'), sendText, 'main'), bMic = ib('mic', t('voice'), record, 'main');
   const comp = h('form.comp', { onsubmit: e => { e.preventDefault(); sendText(); } }, h('div.cbox', null, ib('smile', t('sticker'), emojiPanel), ta, ib('clip', t('attach'), attach), ib('cam', t('camera'), async () => mediaPreview(c, await pick('image/*', false, 'environment')))), bMic, bSend);
   const el = h('section.screen.chat', { 'data-wp': S.prefs.wp || '1' }, h('header.bar', null, ib('back', t('back'), () => back(), 'bk'), h('button.who', { type: 'button', onclick: () => info(c) }, avatar(o, 'sm'), h('span', null, h('b', null, o.name), sub)),
@@ -113,15 +114,15 @@ async function openChat(id, focus) {
     h('div.pinbar', { hidden: true }), msgs, h('button.jump', { hidden: true, type: 'button', 'aria-label': '↓', onclick: () => msgs.scrollTop = 1e9 }, ic('down')), h('div.quote', { hidden: true }), comp);
   V = { c, el, msgs, ta, sub, comp, bSend, bMic, nodes: new Map(), jump: $('.jump', el), ends: true, un: c.myRead, unN: unread(c) };
   const v = V; let lastType = 0, seenType = {}, offs = [];
-  ta.oninput = () => { grow(); localStorage['draft:' + id] = ta.value; if (Date.now() - lastType > 5000 && ta.value) { lastType = Date.now(); F.setDoc(X.D('chats', id, 'live', S.me), { typ: F.serverTimestamp() }, { merge: true }).catch(() => {}); } };
+  ta.oninput = () => { grow(); L['draft:' + id] = ta.value; if (Date.now() - lastType > 5000 && ta.value) { lastType = Date.now(); F.setDoc(X.D('chats', id, 'live', S.me), { typ: F.serverTimestamp() }, { merge: true }).catch(() => {}); } };
   ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); sendText(); } };
   ta.onpaste = e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); mediaPreview(c, f); } };
   el.ondragover = e => e.preventDefault(); el.ondrop = e => { e.preventDefault(); mediaPreview(c, [...e.dataTransfer.files]); };
-  const typers = {}; let pres = 0;
+  const typers = {}; let pres = 0, away = false;
   v.head = () => { const now = Date.now(), ty = Object.keys(typers).filter(u => typers[u] > now); sub.classList.toggle('ty', !!ty.length);
-    sub.textContent = ty.length ? (c.type === 'group' ? user(ty[0]).name + ' ' : '') + t('typing') : c.type === 'group' ? c.members.map(nameOf).join(', ') : p === S.me ? '' : now - pres < 150000 ? t('online') : pres ? t('seenAt', t('at', day(pres), hm(pres))) : '';
+    sub.textContent = ty.length ? (c.type === 'group' ? user(ty[0]).name + ' ' : '') + t('typing') : c.type === 'group' ? c.members.map(nameOf).join(', ') : p === S.me ? '' : !away && now - pres < 150000 ? t('online') : pres ? t('seenAt', t('at', day(pres), hm(pres))) : '';
     $('.who b', el).textContent = face(c).name; const lk = c.locked && !c.admins.includes(S.me); comp.hidden = lk; el.classList.toggle('locked', !!lk); };
-  if (p && p !== S.me) offs.push(F.onSnapshot(X.D('presence', p), s => { pres = ms(s.data()?.at); v.head(); }, () => {}));
+  if (p && p !== S.me) offs.push(F.onSnapshot(X.D('presence', p), s => { pres = ms(s.data()?.at); away = !!s.data()?.off; v.head(); }, () => {}));
   offs.push(F.onSnapshot(X.Co('chats', id, 'live'), s => { live[id] = {}; s.forEach(d => { const x = d.data({ serverTimestamps: 'estimate' }); live[id][d.id] = x; const y = ms(x.typ); if (d.id !== S.me && y && seenType[d.id] !== undefined && seenType[d.id] !== y) typers[d.id] = Date.now() + 6500; seenType[d.id] = y || 0; }); v.head(); draw(); }, () => {}));
   const iv = setInterval(v.head, 2000);
   push(el, () => { clearInterval(iv); offs.forEach(f => f()); v.rec?.(); S.open = null; V = null; list(); });
@@ -137,7 +138,7 @@ function quote(m, edit) {
 const rep = () => { const m = V?.reply; return m ? { id: m.id, from: m.from, text: brief(m).slice(0, 140) } : undefined; };
 function sendText() {
   const s = V.ta.value.trim(), c = V.c; if (V.edit) { const m = V.edit; quote(null); V.ta.value = ''; V.grow(); if (s && s !== m.b.text) X.edit(m, s); return; }
-  if (!s) return; X.send(c, 'text', { text: s, reply: rep() }); V.ta.value = ''; delete localStorage['draft:' + c.id]; quote(null); V.ends = true; V.ta.focus(); setTimeout(() => V && (V.msgs.scrollTop = 1e9), 60);
+  if (!s) return; X.send(c, 'text', { text: s, reply: rep() }); V.ta.value = ''; delete L['draft:' + c.id]; quote(null); V.ends = true; V.ta.focus(); setTimeout(() => V && (V.msgs.scrollTop = 1e9), 60);
 }
 const EMO = '😀😂🤣😊😍🥰😘😎🤗🤔😴😢😭😡👍👎👏🙏💪🤝❤️💙💛💚🎉🎂🎁🌹🌷⭐🔥☕🍞🥟🐎🦅🏔️🏠🚗✈️⚽🎵📞✅❌❗❓👶👧👦👩👨👵👴👨‍👩‍👧‍👦🐱🐶🐑🌙☀️🇰🇿';
 const emojis = [...new Intl.Segmenter().segment(EMO)].map(x => x.segment);
@@ -246,7 +247,7 @@ function msgMenu(c, m) {
     ok && it(t('reply'), () => quote(m)), ok && !m.b.once && it(t('forward'), () => choose(t('forward'), Object.values(S.chats).filter(x => x.key).map(x => ({ ...face(x), id: x.id })), ids => ids.forEach(i => X.forward(m, S.chats[i])), t('send'))),
     ok && m.b.text && it(t('copy'), () => navigator.clipboard.writeText(m.b.text).then(() => toast(t('copied')))), ok && mine && m.type === 'text' && Date.now() - ms(m.at) < 9e5 && it(t('edit'), () => quote(m, true)),
     ok && it(t(S.prefs.star?.[m.id] ? 'unstar' : 'star'), () => pref('star', m.id, S.prefs.star?.[m.id] ? null : c.id)), ok && it(t(c.pin === m.id ? 'unpin' : 'pin'), () => X.setChat(c, { pin: c.pin === m.id ? null : m.id })),
-    ok && mine && it(t('info'), () => { const L = live[c.id] || {}, a = ms(m.at), o = c.members.filter(u => u !== S.me), rd = o.filter(u => ms(L[u]?.read) >= a), dl = o.filter(u => !rd.includes(u) && ms(L[u]?.dlv) >= a), rest = o.filter(u => !rd.includes(u) && !dl.includes(u)); sheet(t('info'), [['readBy', rd], ['dlvBy', dl], ['sentTo', rest]].filter(x => x[1].length).map(([k, l]) => [h('h4', null, t(k)), l.map(u => h('p.rr', null, user(u).name))])); }),
+    ok && mine && it(t('info'), () => { const V1 = live[c.id] || {}, a = ms(m.at), o = c.members.filter(u => u !== S.me), rd = o.filter(u => ms(V1[u]?.read) >= a), dl = o.filter(u => !rd.includes(u) && ms(V1[u]?.dlv) >= a), rest = o.filter(u => !rd.includes(u) && !dl.includes(u)); sheet(t('info'), [['readBy', rd], ['dlvBy', dl], ['sentTo', rest]].filter(x => x[1].length).map(([k, l]) => [h('h4', null, t(k)), l.map(u => h('p.rr', null, user(u).name))])); }),
     it(t('delMe'), () => pref('hidden', m.id, true), '.red'), ok && (mine || adm) && it(t('delAll'), () => X.delAll(m), '.red')]);
 }
 function more(c) { menu(null, [[t('info'), () => info(c)], [t('search'), () => findIn(c)], [t(S.prefs.muted?.[c.id] ? 'unmute' : 'mute'), () => tog('muted', c)], [t('wallpaper'), wallpaper], [t('export'), () => exportChat(c)], [t('clear'), async () => await ask(t('clearQ'), t('clear'), true) && pref('cleared', c.id, F.serverTimestamp()), 'red']]); }
@@ -301,15 +302,18 @@ function settings() {
     h('div.sec', null, it(t('name'), async () => { const v = await prompt2(t('name'), u.name); if (v) up({ name: v }); }, u.name), it(t('about'), async () => { const v = await prompt2(t('about'), u.about, { max: 140 }); if (v != null) up({ about: v }); }, u.about || '—')),
     isOwner() && h('div.sec', null, it(t('requests'), requests, n || ''), it(t('people'), manage, people().length)),
     h('div.sec', null, it(t('starred'), starred), it(t('devices'), devices), it(t('invite'), invite)),
-    h('div.sec', null, h('div.mi', null, t('lang'), langSwitch(() => { home(); syncKeys(); })), it(t('theme'), () => menu(t('theme'), ['auto', 'light', 'dark'].map(m => [(m === (localStorage.theme || 'auto') ? '✓ ' : '') + t(m), () => { localStorage.theme = m; theme(); list(); }])), t(localStorage.theme || 'auto')), it(t('wallpaper'), wallpaper),
+    h('div.sec', null, h('div.mi', null, t('lang'), langSwitch(() => { home(); syncKeys(); })), it(t('theme'), () => menu(t('theme'), ['auto', 'light', 'dark'].map(m => [(m === (L.theme || 'auto') ? '✓ ' : '') + t(m), () => { L.theme = m; theme(); list(); }])), t(L.theme || 'auto')), it(t('wallpaper'), wallpaper),
       N ? nativeRows(it) : [it(t('notif'), async () => { const p = 'Notification' in window ? await Notification.requestPermission() : 'denied'; toast(p === 'granted' ? t('on') : t('notifNo')); subscribe().catch(() => {}); list(); }, 'Notification' in window && Notification.permission === 'granted' ? t('on') : t('off')), h('p.muted.pad', null, t('notifH'))],
-      it(t('pinLock'), async () => { if (localStorage.pin) { delete localStorage.pin; toast(t('off')); } else { const v = await prompt2(t('pinNew'), '', { mode: 'numeric', type: 'password', max: 4 }); if (/^\d{4}$/.test(v || '')) { const s = C.b64(C.rnd(12)); localStorage.pin = JSON.stringify({ s, h: await C.pinHash(v, s) }); toast(t('on')); } } list(); }, t(localStorage.pin ? 'on' : 'off'))),
+      it(t('pinLock'), async () => { if (L.pin) { delete L.pin; toast(t('off')); } else { const v = await prompt2(t('pinNew'), '', { mode: 'numeric', type: 'password', max: 4 }); if (/^\d{4}$/.test(v || '')) { const s = C.b64(C.rnd(12)); L.pin = JSON.stringify({ s, h: await C.pinHash(v, s) }); toast(t('on')); } } list(); }, t(L.pin ? 'on' : 'off'))),
     h('div.sec', null, it(t('logout'), async () => await ask(t('logoutQ'), t('logout'), true) && logout(), null, '.red')), h('p.muted.pad', null, '🔒 ' + t('e2e'))];
 }
+const nst = () => { try { return JSON.parse(N.status()); } catch { return {}; } };
 function nativeRows(it) {
-  const s = JSON.parse(N.status()), r = (k, l) => it(t(l), () => N.allow(k), t(s[k] ? 'on' : 'off'));
-  return [r('notif', 'notif'), r('full', 'fullCall'), r('battery', 'noSleep'), h('p.muted.pad', null, t('nativeH'))];
+  const s = nst(), r = (k, l) => it(t(l), () => N.allow(k), t(s[k] ? 'on' : 'off'));
+  return [r('notif', 'notif'), r('pop', 'popOver'), r('full', 'fullCall'), r('battery', 'noSleep'), s.auto && it(t('autoRun'), () => N.allow('auto'), '›'), it(t('linkOn'), () => N.link(), t(s.link ? 'yes' : 'no')), h('p.muted.pad', null, t('nativeH'))];
 }
+const nativeOk = () => { const s = nst(); return s.notif && s.pop && s.full && s.battery; };
+let fresh = false; const newer = () => N && fetch('apk.json', { cache: 'no-store' }).then(r => r.json()).then(j => { fresh = j.code > N.ver(); list(); }, () => {});
 async function starred() { const out = []; for (const [id, cid] of Object.entries(S.prefs.star || {})) { const m = S.chats[cid]?.msgs.find(x => x.id === id); if (m && !m.deleted) out.push(m); } out.sort((a, b) => ms(b.at) - ms(a.at)); screen(t('starred'), out.length ? out.map(m => row(user(m.from), '', () => openChat(m.cid, m.id), [h('b', null, nameOf(m.from)), h('time', null, when(m.at))], brief(m))) : h('p.empty', null, t('noFound'))); }
 async function devices() { const l = await X.sessions(); screen(t('devices'), h('div.sec', null, l.sort((a, b) => ms(b.at) - ms(a.at)).map(s => h('button.mi', { onclick: async () => { if (s.id === S.sid) return; if (await ask(t('logout') + ': ' + s.device + '?', t('logout'), true)) { await X.endSession(s.id); await back(); devices(); } } }, s.device, h('small', null, s.id === S.sid ? t('thisDev') : t('at', day(s.at), hm(s.at))))))); }
 function manage() { screen(t('people'), people().map(u => uline(u, null, async () => { if (await ask(t('revokeQ', u.name), t('revoke'), true)) { await X.revoke(u.id).catch(e => toast(t('err', e.code))); await back(); manage(); } }, '+' + u.phone))); }
@@ -322,19 +326,24 @@ function requests() {
         cd && h('a.btn.wide.wa', { href: wa(r.phone, t('waCode', cd)), target: '_blank', rel: 'noopener' }, t('sendCode')), h('button.btn.wide' + (cd ? '.flat' : ''), { onclick: async e => { e.currentTarget.disabled = true; try { await X.issue(r); } catch (x) { console.warn(x); toast(t('err', x.code || x.message)); fill(); } } }, t(cd ? 'newCode' : 'mkCode')), h('button.btn.wide.flat.redt', { onclick: () => X.reject(r) }, t('reject'))); }) : [h('p.empty', null, t('noReq'))])); };
   const off = on('requests', fill), iv = setInterval(() => box.querySelector('.bigcode') && fill(), 1000); fill(); screen(t('requests'), box, { off: () => { off(); clearInterval(iv); } });
 }
-async function logout() { await unsubscribe(); try { await X.endSession(S.sid); } catch {} X.stop(); await F.signOut(F.auth); await wipe(); }
-async function wipe() { N?.clear(); await kv.clear(); Object.keys(localStorage).filter(k => k.startsWith('draft:') || k === 'pin').forEach(k => localStorage.removeItem(k)); await F.terminate(F.db).catch(() => {}); await F.clearIndexedDbPersistence(F.db).catch(() => {}); location.reload(); }
+async function logout() { await unsubscribe(); try { await X.endSession(S.sid); } catch {} X.stop(); await F.signOut(); await wipe(); }
+async function wipe() { N?.clear(); await kv.clear(); Object.keys(L).filter(k => k.startsWith('draft:') || k === 'pin').forEach(k => { delete L[k]; }); await F.clearAll().catch(() => {}); location.reload(); }
 
 // ---- Notifications ----
+// Новое сообщение появляется сверху, если открыт другой чат или другой экран.
+let ptm; function popup(c, m) {
+  $('.pop')?.remove(); clearTimeout(ptm); const o = face(c), el = h('button.pop', { type: 'button', role: 'alert', onclick: () => { el.remove(); openChat(c.id); } }, avatar(o, 'sm'), h('span.mid', null, h('b', null, o.name), h('span', null, (c.type === 'group' ? user(m.from).name + ': ' : '') + brief(m))));
+  let y0 = 0; el.ontouchstart = e => { y0 = e.touches[0].clientY; }; el.ontouchmove = e => { if (y0 - e.touches[0].clientY > 18) el.remove(); };
+  document.body.append(el); navigator.vibrate?.(60); ptm = setTimeout(() => el.remove(), 6000);
+}
 async function notify(title, text, tag) { if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden || pushOn()) return; const r = await navigator.serviceWorker?.getRegistration(); const o = { body: text, tag, icon: 'icon-192.png', badge: 'icon-192.png', renotify: true }; r ? r.showNotification(title, o) : new Notification(title, o); }
-on('incoming', e => { const { c, m } = e.detail; if (S.prefs.muted?.[c.id]) return; if (S.open !== c.id || document.hidden) { if (!inCall() && !(N && document.hidden)) beep(); const o = face(c); notify(o.name, (c.type === 'group' ? user(m.from).name + ': ' : '') + brief(m), c.id); } });
+on('incoming', e => { const { c, m } = e.detail; if (S.prefs.muted?.[c.id]) return; if (S.open !== c.id || document.hidden) { if (!inCall() && !(N && document.hidden)) { beep(); if (!document.hidden && !$('.lock')) popup(c, m); } const o = face(c); notify(o.name, (c.type === 'group' ? user(m.from).name + ': ' : '') + brief(m), c.id); } });
 on('users', () => { list(); draw(); V?.head(); }); on('chats', list); on('status', list); on('calls', list);
 on('requests', e => { list(); const s = e.detail; if (s?.docChanges().some(x => x.type !== 'removed' && x.doc.data().status === 'pending') && !s.metadata.fromCache) { beep(); notify(t('requests'), S.requests.find(r => r.status === 'pending')?.name || '', 'req'); } });
 on('msgs', e => { if (!V) return; if (!e.detail || e.detail === V.c.id) { draw(); setTimeout(readNow, 300); } });
 on('chat', e => { if (V?.c.id === e.detail) { V.head(); draw(); } list(); }); on('gone', () => backAll());
 addEventListener('unhandledrejection', e => console.warn('unhandled', e.reason));
 
-on('sent', e => ping(e.detail));
 // Opens a chat or a call from a notification.
 const toChat = async (id, i = 0) => S.chats[id]?.key ? openChat(id) : i < 60 && setTimeout(() => toChat(id, i + 1), 150);
 function launch() {
@@ -346,17 +355,20 @@ navigator.serviceWorker?.addEventListener('message', e => e.data?.open && toChat
 document.addEventListener('visibilitychange', () => N && !document.hidden && list());
 
 // ---- Start ----
+const kicked = () => { X.stop(); F.signOut().then(wipe); };
+F.net.addEventListener('out', kicked);
 async function boot(u) {
   boot.on = 1; // After sign-out the page reloads.
-  const sid = await sidOf(u), ref = X.D('sessions', sid);
+  const sid = u.sid, ref = X.D('sessions', sid);
   const go = async () => {
-    try { await X.start(u.uid, sid); } catch (e) { console.warn(e); if (e.message === 'vault') { await F.signOut(F.auth); return wipe(); } toast(t('net'), true); return setTimeout(() => location.reload(), 6000); }
-    F.onSnapshot(ref, s => { if (!s.exists() && !s.metadata.fromCache) { X.stop(); F.signOut(F.auth).then(wipe); } }, () => {});
-    home(); watchCalls(notify); initPush(); lock(); launch(); if (N && !JSON.parse(N.status()).notif && !localStorage.asked) { localStorage.asked = 1; N.allow('notif'); }
+    try { await X.start(u.uid, sid); } catch (e) { console.warn(e); if (e.message === 'vault') { await F.signOut(); return wipe(); } toast(t('net'), true); return setTimeout(() => location.reload(), 6000); }
+    F.onSnapshot(ref, s => { if (!s.exists() && !s.metadata.fromCache) kicked(); }, () => {});
+    home(); watchCalls(notify); initPush(); lock(); launch(); newer(); if (N && !nst().notif && !L.asked) { L.asked = 1; N.allow('notif'); }
   };
   let s; try { s = await F.getDoc(ref); } catch { s = null; }
-  if (s?.exists()) go(); else if (!s && !navigator.onLine) { toast(t('net'), true); addEventListener('online', () => location.reload()); } else codeStep(u, sid, go);
+  if (!s) { toast(t('offline'), true); return setTimeout(() => boot(u), 4000); } toast('');
+  if (s.exists()) return go(); const vk = await kv.get('vk:' + u.uid); if (u.was && !(await F.api('ready').catch(() => ({ ready: true }))).ready && vk) return waitMove(u, vk); codeStep(u, sid, go);
 }
-if ('serviceWorker' in navigator && !F.cfg.emulator) navigator.serviceWorker.register('sw.js');
-if (!F.ready) noConfig(); else { loginForm.done = boot; F.onAuthStateChanged(F.auth, u => { if (loginForm.busy) return; if (boot.on) return; if (u) boot(u); else loginForm(); }); }
-if (F.cfg.emulator) window.__S = S;
+if ('serviceWorker' in navigator && !F.cfg.test) navigator.serviceWorker.register('sw.js');
+{ loginForm.done = boot; F.onAuthStateChanged(F.auth, u => { if (loginForm.busy) return; if (boot.on) return; if (u) boot(u); else loginForm(); }); }
+if (F.cfg.test) window.__S = S;

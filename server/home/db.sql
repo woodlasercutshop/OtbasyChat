@@ -1,0 +1,14 @@
+create schema if not exists home;
+create schema if not exists chat;
+create table if not exists home.kv (key text primary key, value text not null);
+create sequence if not exists chat.ver;
+create table if not exists chat.docs (path text primary key, coll text not null, at bigint, data jsonb not null, v bigint not null, old boolean not null default false);
+create index if not exists docs_coll on chat.docs (coll, at desc);
+create index if not exists docs_exp on chat.docs ((data ? 'exp')) where data ? 'exp';
+create table if not exists chat.accounts (uid text primary key, phone text not null unique, salt text not null default '', hash text not null default '', old boolean not null default false, made timestamptz not null default now());
+create table if not exists chat.tokens (hash text primary key, uid text not null references chat.accounts on delete cascade, sid text not null unique, device text not null default '', made timestamptz not null default now(), seen timestamptz);
+create table if not exists chat.push (sid text primary key, uid text not null, kind text not null, endpoint text not null, keys jsonb);
+create table if not exists chat.events (id bigserial primary key, uid text not null, data jsonb not null, exp timestamptz not null);
+create index if not exists events_uid on chat.events (uid, id);
+create table if not exists chat.ops (key text primary key, at timestamptz not null default now());
+create table if not exists chat.pass (uid text primary key, hash text not null, exp timestamptz not null);
