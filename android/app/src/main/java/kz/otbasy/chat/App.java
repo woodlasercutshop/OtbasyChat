@@ -40,6 +40,8 @@ public class App extends Application {
     String s = "https://admin-home-pc.tail1934ef.ts.net:10000/OtbasyChat/";
     return debug(c) ? c.getSharedPreferences("debug", MODE_PRIVATE).getString("site", s) : s;
   }
+  /** Только учебная сборка: связь выключена, чтобы проверить запасной сигнал отдельно. */
+  static boolean noLink(Context c) { return debug(c) && c.getSharedPreferences("debug", MODE_PRIVATE).getBoolean("nolink", false); }
   static String origin(Context c) { Uri2 u = new Uri2(site(c)); return u.origin; }
   static final class Uri2 { final String origin; Uri2(String s) { int i = s.indexOf('/', 8); origin = i < 0 ? s : s.substring(0, i); } }
 

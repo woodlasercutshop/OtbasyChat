@@ -146,7 +146,9 @@ public class MainActivity extends Activity {
   class Bridge {
     @JavascriptInterface public void sync(String json) { App.prefs(MainActivity.this).edit().putString("d", json).commit(); LinkService.start(MainActivity.this, false); }
     @JavascriptInterface public void clear() { App.prefs(MainActivity.this).edit().clear().apply(); LinkService.stop(MainActivity.this); NotificationManagerCompat.from(MainActivity.this).cancelAll(); }
-    @JavascriptInterface public void wake(String vapid) { WakeReceiver.ready = u -> js("window.__wake&&__wake(" + JSONObject.quote(u) + ")"); WakeReceiver.ask(MainActivity.this, vapid); }
+    @JavascriptInterface public void wake(String vapid) { wakeAsk(vapid, false); }
+    @JavascriptInterface public void wakeNew(String vapid) { wakeAsk(vapid, true); }
+    private void wakeAsk(String vapid, boolean fresh) { WakeReceiver.ready = u -> js("window.__wake&&__wake(" + JSONObject.quote(u) + ")"); WakeReceiver.ask(MainActivity.this, vapid, fresh); }
     @JavascriptInterface public int ver() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; } }
     @JavascriptInterface public void out(String url) { runOnUiThread(() -> outside(Uri.parse(url))); }
     @JavascriptInterface public void link() { LinkService.start(MainActivity.this, true); }

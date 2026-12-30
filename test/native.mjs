@@ -47,7 +47,9 @@ try {
 
   // Запасной сигнал Google: чат остановлен вместе со связью.
   const lc = () => sh('logcat -d -s otbasy:*'); say('сигнал Google: ' + (lc().includes('wake: token ready') ? 'адрес получен' : 'адреса нет') + ', записей на сервере ' + psql(`select count(*) from chat.push where kind='wake'`));
-  sh(`am stopservice -n ${PKG}/kz.otbasy.chat.LinkService`); await zz(2500); say('связь остановлена: ' + !/ServiceRecord.*LinkService/.test(sh(`dumpsys activity services ${PKG}`))); await send('Восьмое: сигнал Google'); await check('Восьмое: сигнал Google', () => notes().includes('Восьмое: сигнал Google'), 45000); say(lc().split('\n').filter(l => /wake/.test(l)).slice(-4).join('\n'));
+  await check('Google принял адрес', () => +psql(`select count(*) from chat.push where kind='wake'`) === 1);
+  const link = off => { sh(`echo "<map><string name='site'>${URL0}</string><boolean name='nolink' value='${off}'/></map>" > /data/local/tmp/d.xml; run-as ${PKG} cp /data/local/tmp/d.xml shared_prefs/debug.xml`); sh(`kill -9 $(pidof ${PKG})`); }, alive = () => /ServiceRecord.*LinkService/.test(sh(`dumpsys activity services ${PKG}`));
+  link(true); await zz(6000); await check('связь выключена', () => !alive()); const T8 = Date.now(); await send('Восьмое: сигнал Google'); await check('Восьмое: сигнал Google', () => notes().includes('Восьмое: сигнал Google'), 60000); await check('сообщение принёс сигнал, а не связь', () => /wake: signal, link false/.test(lc()) && !alive()); say(lc().split('\n').filter(l => /wake/.test(l)).slice(-6).join('\n')); link(false); await zz(1500);
   sh(`am stopservice -n ${PKG}/kz.otbasy.chat.LinkService`); await zz(1500); sh(`am broadcast -a android.intent.action.BOOT_COMPLETED -n ${PKG}/kz.otbasy.chat.StartReceiver`); await check('связь после включения телефона', () => /ServiceRecord.*LinkService/.test(sh(`dumpsys activity services ${PKG}`)));
 
   // Открытый чат: сообщение из другого чата появляется сверху.

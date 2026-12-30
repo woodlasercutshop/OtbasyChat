@@ -1,7 +1,7 @@
 name: Build Android app
 on:
   push:
-    branches: [home-server]
+    branches: [home-server, wake-test]
     paths: ['android/**', 'test/native.mjs', 'server/**', 'src/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
@@ -29,8 +29,9 @@ jobs:
         with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, script: node test/native.mjs }
       # Приложение без подписи и снимки идут в ветку android-home. Подпись ставится отдельно.
       - if: always()
+        env: { OUT: "${{ github.ref_name == 'wake-test' && 'android-wake' || 'android-home' }}" }
         run: |
           mkdir -p out shots && cp android/app/build/outputs/apk/release/*.apk shots/* out/ || true
-          cd out && git init -q -b android-home && git add -A
+          cd out && git init -q -b "$OUT" && git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" android-home
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "$OUT"

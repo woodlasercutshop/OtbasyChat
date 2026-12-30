@@ -29,7 +29,7 @@ public class LinkService extends Service {
   private ConnectivityManager.NetworkCallback net;
 
   static boolean start(Context c, boolean kick) {
-    if (App.key(c).isEmpty()) return true;
+    if (App.key(c).isEmpty() || App.noLink(c)) return true;
     if (kick && me != null) me.kick();
     try { c.startForegroundService(new Intent(c, LinkService.class)); return true; } catch (Exception e) { return false; }
   }
@@ -51,7 +51,7 @@ public class LinkService extends Service {
       .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
       .setContentIntent(PendingIntent.getActivity(this, 6, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)).build();
     try { ServiceCompat.startForeground(this, App.LINK_ID, n, Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0); } catch (Exception e) { stopSelf(); return START_NOT_STICKY; }
-    if (App.key(this).isEmpty()) { stopSelf(); return START_NOT_STICKY; }
+    if (App.key(this).isEmpty() || App.noLink(this)) { stopSelf(); return START_NOT_STICKY; }
     StartReceiver.alarm(this);
     if (thread == null || !thread.isAlive()) { thread = new Thread(this::loop, "link"); thread.start(); } else if (stale()) kick();
     return START_STICKY;
