@@ -1,0 +1,55 @@
+// Перенос прежнего чата: прежнее приложение (папка OLD, ветка main) с эмулятором Firebase, новый сервер, новый чат.
+import { chromium } from 'playwright-core'; import http from 'http'; import { readFileSync, rmSync, writeFileSync, mkdirSync } from 'fs'; import { spawn, execSync } from 'child_process'; import assert from 'assert';
+const OLD = process.env.OLD, PG = process.env.PGTMP || '/tmp/otb-pg', SH = process.env.SHOTS; if (SH) mkdirSync(SH, { recursive: true }); const psql = q => execSync(`psql -h ${PG} -p 5499 -U shop_otbasy -XqAt shop_otbasy`, { input: q }).toString().trim(), NEW = 'http://localhost:5560/OtbasyChat/', FS = 'http://127.0.0.1:8080';
+const TY = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png' };
+const cfg = `window.OTBASY_CONFIG={ownerPhone:'77081241853',emulator:true,home:'${NEW}',firebase:{apiKey:'x',projectId:'demo-otbasy',appId:'1:1:web:1'}}`;
+http.createServer((q, r) => { const f = q.url.split('?')[0].slice(1) || 'index.html'; try { const d = f === 'config.js' ? cfg : readFileSync(OLD + '/public/' + f); r.setHeader('content-type', TY[f.split('.').pop()] || 'text/plain'); r.end(d); } catch { r.statusCode = 404; r.end(); } }).listen(5561).unref();
+await fetch(`${FS}/emulator/v1/projects/demo-otbasy/databases/(default)/documents`, { method: 'DELETE' }); await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-otbasy/accounts', { method: 'DELETE' });
+rmSync('/tmp/otb-mv', { recursive: true, force: true }); writeFileSync('home/www/config.js', "window.OTBASY_CONFIG={ownerPhone:'77081241853',test:true};");
+let srv; const start = async () => { srv = spawn('node', ['home/server.mjs'], { stdio: 'inherit', env: { ...process.env, PORT: '5560', SHOP_PGHOST: PG, SHOP_PGPORT: '5499', SHOP_DB: 'shop_otbasy', SHOP_FILES: '/tmp/otb-mv', SHOP_WWW: 'home/www', SHOP_BASE: 'http://localhost:5560/OtbasyChat', OLD_PROJECT: 'demo-otbasy', OLD_ORIGIN: 'http://localhost:5561', OLD_FIRESTORE: FS, OLD_AUTH: 'http://127.0.0.1:9099/identitytoolkit.googleapis.com' } }); await new Promise(r => setTimeout(r, 1200)); };
+const br = await chromium.launch({ executablePath: process.env.CHROME, args: (process.env.CHROME_ARGS || '').split(' ').filter(Boolean) }); let n = 0; const ok = s => console.log(`ok ${++n} ${s}`), errs = [];
+async function phone(url, name) { const c = await br.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', permissions: ['notifications'], bypassCSP: true, serviceWorkers: 'block' }); await c.addInitScript(() => { if (!localStorage.lang) localStorage.lang = 'ru'; if (!localStorage['otb.lang']) localStorage['otb.lang'] = 'ru'; window.__open = []; window.open = u => { window.__open.push(u); }; }); const p = await c.newPage(); p.setDefaultTimeout(10000); p.name = name; p.on('pageerror', e => errs.push(name + ': ' + e.message)); await p.goto(url); return p; }
+const shot = (p, k) => SH && p.screenshot({ path: `${SH}/${k}.png` }), text = (p, s) => p.waitForSelector(`text=${s}`), say = async (p, s) => { await p.fill('.comp textarea', s); await p.click('.comp .main:not([hidden])'); }, bk = async p => { await p.locator('.screen').last().locator('.bar .ib').first().click(); await p.waitForTimeout(150); };
+const reg = async (p, nm, ph) => { await p.fill('[name=name]', nm); await p.fill('[name=phone]', ph); await p.fill('[name=pass]', 'password1'); await p.click('.card .btn.wide'); await p.waitForSelector('.code'); };
+const login = async (p, ph, pw = 'password1') => { await p.click('[role=tab] >> nth=1'); await p.fill('[name=phone]', ph); await p.fill('[name=pass]', pw); await p.click('.card .btn.wide'); };
+let all = [];
+try {
+  // Прежний чат. Сервера ещё нет.
+  const A = await phone('http://localhost:5561/index.html', 'A'); all.push(A); await reg(A, 'Асхат', '+7 708 124 18 53'); await A.click('summary'); await A.fill('[name=key]', 'TESTKEY'); await A.locator('details .btn').click(); await A.waitForSelector('.item:has-text("Отбасы")');
+  const B = await phone('http://localhost:5561/index.html', 'B'); all.push(B); await reg(B, 'Айгуль', '8 701 111 22 33');
+  await B.click('.wa'); await A.click('.banner'); await A.click('.rq2 .btn >> nth=0'); const code = await A.textContent('.bigcode'); await bk(A); await text(B, 'Осталось'); await B.fill('.code', code); await B.locator('form .btn.wide:not(.wa)').first().click(); await B.waitForSelector('.item:has-text("Отбасы")');
+  for (const p of [A, B]) { await p.click('.item:has-text("Отбасы")'); await p.waitForSelector('.comp'); }
+  await say(A, 'Старое письмо'); await B.waitForSelector('.m:has-text("Старое письмо")'); await say(B, 'Старый ответ'); await A.waitForSelector('.m:has-text("Старый ответ")');
+  const png = await A.screenshot(); const fc = A.waitForEvent('filechooser'); await A.click('[aria-label="Вложение"]'); await A.click('.att button >> nth=0'); await (await fc).setFiles([{ name: 'a.png', mimeType: 'image/png', buffer: png }]); await A.click('.sheet .btn'); await B.waitForSelector('.pic img[src^=blob]');
+  await bk(A); await bk(B); await B.click('.fab'); await B.locator('.item:has-text("Асхат")').last().click(); await B.waitForSelector('.comp'); await say(B, 'Личное старое'); await A.waitForSelector('.item:has(b:text-is("Айгуль"))'); await bk(B);
+  assert(!await A.$('text=переезжает') && !await A.$('text=Новый чат готов')); ok('прежний чат работает, без сервера плашки нет');
+
+  // Сервер поднят в режиме проверки. Участник зашёл в новый чат раньше переноса.
+  psql(`insert into home.kv values('mode','check') on conflict (key) do update set value='check'`); await start();
+  const NB = await phone(NEW, 'NB'); all.push(NB); await login(NB, '8 701 111 22 33', 'wrongpass'); await text(NB, 'Номер или пароль'); ok('неверный прежний пароль: отказ');
+  await login(NB, '8 701 111 22 33'); await NB.waitForSelector('.nm'); await shot(NB, 'not-moved'); ok('вход до переноса: экран ожидания');
+  await NB.goto(NEW); await NB.waitForSelector('.nm');
+
+  // Перенос открывает прежнее приложение.
+  await A.reload(); await text(A, 'Новый чат готов'); await shot(A, 'old-banner'); ok('владелец открыл прежний чат: перенос прошёл');
+  const cnt = k => +psql(`select count(*) from chat.docs where path like '${k}'`); const m1 = cnt('chats/%/messages/%'); assert(m1 >= 4, m1); assert(cnt('chats/%/blobs/%') >= 1); assert.equal(cnt('vault/%'), 1); assert(!await NB.$('.item'));
+  await A.click('.banner'); await A.click('button:text-is("Показать код")'); await A.waitForSelector('.sheet .bigcode'); const pass = await A.textContent('.sheet .bigcode'); assert(/^\d{6}$/.test(pass)); await shot(A, 'old-sheet'); await A.click('button:text-is("Открыть новый чат")'); assert((await A.evaluate(() => __open)).at(-1).endsWith('/install.html')); ok('код перехода показан');
+  const NA = await phone(NEW, 'NA'); all.push(NA); await login(NA, '+7 708 124 18 53'); await NA.waitForSelector('.pass'); await shot(NA, 'pass'); await NA.fill('[name=pcode]', pass === '000000' ? '111111' : '000000'); await NA.locator('.pass .btn').click(); await text(NA, 'Код неверный'); await NA.fill('[name=pcode]', pass); await NA.locator('.pass .btn').click();
+  await NA.waitForSelector('.item:has-text("Отбасы")'); await NA.click('.item:has-text("Отбасы")'); await NA.waitForSelector('.m:has-text("Старое письмо")'); await NA.waitForSelector('.m:has-text("Старый ответ")'); await NA.waitForSelector('.pic img[src^=blob]'); await shot(NA, 'new-group'); ok('в новом чате прежние сообщения и фото читаются'); await bk(NA); await NA.click('.item:has(b:text-is("Айгуль"))'); await NA.waitForSelector('.m:has-text("Личное старое")'); await bk(NA); ok('личный чат читается');
+
+  // Второй участник, новое письмо в прежнем чате, повторный перенос.
+  await B.click('.item:has-text("Отбасы")'); await B.waitForSelector('.comp'); await say(B, 'Письмо после переноса'); await B.waitForTimeout(500); await B.reload(); await text(B, 'Новый чат готов'); await NA.waitForSelector('.item:has-text("Письмо после переноса")'); ok('новое письмо прежнего чата пришло в новый чат');
+  await NB.waitForSelector('.pass'); await B.click('.banner'); await B.click('button:text-is("Показать код")'); const p2 = await B.textContent('.sheet .bigcode'); await NB.fill('[name=pcode]', p2); await NB.locator('.pass .btn').click(); await NB.click('.item:has-text("Отбасы")'); await NB.waitForSelector('.m:has-text("Старое письмо")'); ok('экран ожидания открылся сам, второй участник вошёл');
+  await say(NB, 'Привет с сервера'); await NA.waitForSelector('.item:has-text("Привет с сервера")'); const was = cnt('chats/%/messages/%');
+  await A.reload(); await text(A, 'Новый чат готов'); await A.waitForTimeout(800); assert.equal(cnt('chats/%/messages/%'), was); await NA.click('.item:has-text("Отбасы")'); await NA.waitForSelector('.m:has-text("Привет с сервера")'); ok('повторный перенос ничего не портит и не удваивает');
+  // Без связи: сообщение ждёт и уходит само. Сервер перезапускается: связь возвращается сама.
+  await NB.context().setOffline(true); srv.kill(); await NB.waitForTimeout(400); await say(NB, 'Без связи'); await NB.waitForSelector('.m:has-text("Без связи"):has-text("🕓")'); await start(); await NB.context().setOffline(false); await NA.waitForSelector('.m:has-text("Без связи")', { timeout: 20000 }); assert.equal(await NA.locator('.m:has-text("Без связи")').count(), 1); ok('сообщение без связи ушло само, один раз');
+  // Облако не изменилось.
+  const r = await (await fetch(`${FS}/v1/projects/demo-otbasy/databases/(default)/documents:runQuery`, { method: 'POST', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'messages', allDescendants: true }] } }) })).json(); assert(r.length >= 5 && !JSON.stringify(r).includes('Привет')); ok(`в прежнем облаке осталось ${r.length} сообщений`);
+  // Чужой и поддельный пропуск.
+  const mv = b => fetch(NEW + 'api/move', { method: 'POST', body: JSON.stringify(b) }).then(x => x.status); const fake = [Buffer.from('{"alg":"none"}'), Buffer.from(JSON.stringify({ user_id: 'x'.repeat(28), sub: 'x'.repeat(28), email: 'p77081241853@otbasy.chat', auth_time: 1 }))].map(x => x.toString('base64url')).join('.') + '.'; assert.equal(await mv({ token: fake }), 403); assert.equal(await mv({ token: 'abc' }), 401); ok('поддельный пропуск: отказ');
+  // Старые изменения уже на сервере: первый вход без облака не нужен. Регистрация на прежний номер закрыта.
+  const X = await phone(NEW, 'X'); all.push(X); await X.fill('[name=name]', 'Чужой'); await X.fill('[name=phone]', '+7 701 111 22 33'); await X.fill('[name=pass]', 'password9'); await X.click('.card .btn.wide'); await text(X, 'уже'); ok('чужой не занимает прежний номер');
+  assert.deepEqual(errs, []); console.log('PASS');
+} catch (e) { console.error('FAIL', e.message.slice(0, 700)); for (const p of all) await p.screenshot({ path: `${SH || '/tmp'}/fail-${p.name}.png` }).catch(() => {}); console.error(errs); process.exitCode = 1; }
+await br.close(); srv?.kill(); process.exit();

@@ -136,9 +136,9 @@ export async function api(f, b = {}) {
   let r; try { r = await fetch(HOME + f, { method: 'POST', headers: { 'content-type': 'application/json', ...(me ? { authorization: 'Bearer ' + me.tok } : {}) }, body: JSON.stringify(b) }); } catch { throw fail('auth/network-request-failed'); }
   const j = await r.json().catch(() => ({})); if (!r.ok) throw fail(j.err || (r.status > 500 ? 'auth/network-request-failed' : 'internal')); return j;
 }
-function enter(u) { me = u; auth.currentUser = u; if (u) { L.user = JSON.stringify({ uid: u.uid, sid: u.sid, tok: u.tok }); connect(); } else { delete L.user; const w = ws; ws = null; open = false; w?.close(); } heardAuth.forEach(f => f(u)); }
-export const signUp = async (phone, pass, device) => { const u = await api('register', { phone, pass, device }); enter(u); return { user: u }; };
-export const signIn = async (phone, pass, device) => { const u = await api('login', { phone, pass, device }); enter(u); return { user: u }; };
+function enter(u) { me = u; auth.currentUser = u; if (u) { L.user = JSON.stringify({ uid: u.uid, sid: u.sid, tok: u.tok, was: !!u.was, phone: u.phone }); connect(); } else { delete L.user; const w = ws; ws = null; open = false; w?.close(); } heardAuth.forEach(f => f(u)); }
+export const signUp = async (phone, pass, device) => { const u = await api('register', { phone, pass, device }); enter({ ...u, phone }); return { user: auth.currentUser }; };
+export const signIn = async (phone, pass, device) => { const u = await api('login', { phone, pass, device }); enter({ ...u, phone }); return { user: auth.currentUser }; };
 export const signOut = async () => { if (me) await api('logout').catch(() => {}); enter(null); };
 export const bell = () => me?.bell;
 export function onAuthStateChanged(_, f) {
