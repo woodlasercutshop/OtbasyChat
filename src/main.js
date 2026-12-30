@@ -6,6 +6,7 @@ import { loginForm, codeStep, noConfig, sidOf, langSwitch, wa } from './auth.js'
 import { startCall, joinCall, watchCalls, beep, inCall, acceptCall } from './call.js';
 import { N, initPush, subscribe, unsubscribe, syncKeys, pushOn, ping } from './push.js';
 import { t, lang, setLang } from './i18n.js';
+import { startMove, moveBanner } from './move.js';
 import { h, $, ic, ib, ms, hm, day, when, dur, size, avatar, rich, toast, pick, shrink, square, kv, push, back, backAll, screen, sheet, menu, ask, prompt2 } from './util.js';
 const INSTALL = new URL('install.html', location.href.split(/[?#]/)[0]).href;
 let tab = 'chats', find = '', showArch = false;
@@ -62,7 +63,7 @@ function chatList(all) {
   let cs = f ? all.filter(c => face(c).name.toLowerCase().includes(f)) : showArch ? arch : all.filter(c => !P.arch?.[c.id]);
   cs = cs.filter(c => c.type === 'group' || lastOf(c) || S.open === c.id || f).sort((a, b) => (P.pinned?.[b.id] ? 1 : 0) - (P.pinned?.[a.id] ? 1 : 0) || stamp(b) - stamp(a));
   const rq = S.requests.filter(r => r.status === 'pending');
-  const out = [rq.length && !f ? h('button.banner', { onclick: requests }, `${t('requests')}: ${rq.length}`) : null,
+  const out = [!f && moveBanner(), rq.length && !f ? h('button.banner', { onclick: requests }, `${t('requests')}: ${rq.length}`) : null,
     showArch && !f ? h('button.arch', { onclick: () => { showArch = false; list(); } }, ic('back'), t('archived')) : arch.length && !f ? h('button.arch', { onclick: () => { showArch = true; list(); } }, t('archived'), h('span', null, arch.length)) : null,
     cs.map(c => { const m = lastOf(c), u = unread(c), o = face(c), who = m && c.type === 'group' && m.type !== 'sys' && m.from !== S.me ? user(m.from).name.split(' ')[0] + ': ' : '';
       return row(o, S.open === c.id ? '.sel' : '', () => openChat(c.id), [h('b', null, o.name), h('time' + (u ? '.hot' : ''), null, m ? when(m.at) : '')],
@@ -352,7 +353,7 @@ async function boot(u) {
   const go = async () => {
     try { await X.start(u.uid, sid); } catch (e) { console.warn(e); if (e.message === 'vault') { await F.signOut(F.auth); return wipe(); } toast(t('net'), true); return setTimeout(() => location.reload(), 6000); }
     F.onSnapshot(ref, s => { if (!s.exists() && !s.metadata.fromCache) { X.stop(); F.signOut(F.auth).then(wipe); } }, () => {});
-    home(); watchCalls(notify); initPush(); lock(); launch(); if (N && !JSON.parse(N.status()).notif && !localStorage.asked) { localStorage.asked = 1; N.allow('notif'); }
+    home(); watchCalls(notify); initPush(); lock(); launch(); startMove(list); if (N && !JSON.parse(N.status()).notif && !localStorage.asked) { localStorage.asked = 1; N.allow('notif'); }
   };
   let s; try { s = await F.getDoc(ref); } catch { s = null; }
   if (s?.exists()) go(); else if (!s && !navigator.onLine) { toast(t('net'), true); addEventListener('online', () => location.reload()); } else codeStep(u, sid, go);

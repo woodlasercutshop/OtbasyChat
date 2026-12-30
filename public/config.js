@@ -1,6 +1,7 @@
 // Настройки облака Google Firebase. Эти значения открытые. Доступ защищают правила firestore.rules.
 window.OTBASY_CONFIG = {
   ownerPhone: '77081241853',
+  home: 'https://admin-home-pc.tail1934ef.ts.net:10000/OtbasyChat/',
   push: 'https://diolhyjjjkvzlnxosvpb.supabase.co/functions/v1/otbasy-push',
   firebase: {
     apiKey: 'AIzaSyBkZ8E_yRvsTQHSdNrajc7G2tlvFSa6FXM',
