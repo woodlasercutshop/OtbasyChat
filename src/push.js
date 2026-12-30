@@ -9,7 +9,10 @@ let active = false; export const pushOn = () => active;
 const pub = () => fetch('api/vapid').then(r => r.json()).then(j => j.pub);
 export async function subscribe() {
   // Запасной звонок: Google только будит приложение. Текст сообщения Google не получает.
-  if (N) { const key = await pub(); let left = 2; window.__wake = u => u && F.api('push', { kind: 'wake', sub: { endpoint: u } }).catch(e => { if (e.code === 'gone' && N.wakeNew && left-- > 0) N.wakeNew(key); }); return N.wake(key); }
+  if (N) { const key = await pub(); let left = 6;
+    // Новый адрес Google начинает работать не сразу: сначала повторяем его, потом просим другой.
+    window.__wake = u => u && F.api('push', { kind: 'wake', sub: { endpoint: u } }).catch(e => { if (e.code === 'gone' && left-- > 0) setTimeout(() => left % 2 || !N.wakeNew ? window.__wake(u) : N.wakeNew(key), 2000); });
+    return N.wake(key); }
   if (!('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return;
   const r = await navigator.serviceWorker.ready, key = Uint8Array.from(atob((await pub()).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   let s = await r.pushManager.getSubscription();

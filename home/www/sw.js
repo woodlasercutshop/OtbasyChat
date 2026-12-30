@@ -1,5 +1,5 @@
 // Память этого приложения отдельная. Чужую память на том же адресе не трогаем.
-const HOME = new URL('./', location.href).pathname, V = 'otbasychat-home-acdc408599', FILES = ['./', 'index.html', 'install.html', 'app.js', 'install.js', 'style.css', 'protect.js', 'config.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const HOME = new URL('./', location.href).pathname, V = 'otbasychat-home-82dc8bb69f', FILES = ['./', 'index.html', 'install.html', 'app.js', 'install.js', 'style.css', 'protect.js', 'config.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('otbasychat-home-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

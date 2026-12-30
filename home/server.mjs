@@ -17343,7 +17343,10 @@ var api = {
     await q("insert into chat.push(sid, uid, kind, endpoint, keys) values($1,$2,$3,$4,$5) on conflict (sid) do update set kind=excluded.kind, endpoint=excluded.endpoint, keys=excluded.keys", [u.sid, u.uid, b.kind, s.endpoint, JSON.stringify(s.keys || null)]);
     if (b.kind === "wake") {
       await send({ sid: u.sid, endpoint: s.endpoint }, null, 60, "test");
-      if (!(await q("select 1 from chat.push where sid=$1", [u.sid])).rowCount) throw fault("gone");
+      if (!(await q("select 1 from chat.push where sid=$1", [u.sid])).rowCount) {
+        console.log("wake: gone");
+        throw fault("gone");
+      }
     }
     return { ok: 1 };
   }
